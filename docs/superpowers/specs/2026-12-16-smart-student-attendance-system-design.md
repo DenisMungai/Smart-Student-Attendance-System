@@ -230,7 +230,17 @@ Django apps, each owning its entities:
 ### `policy`
 - **`SystemPolicy`** — singleton. `at_risk_threshold` (default 75),
   `late_after_minutes` (default 10), `warning_stages`,
-  `institution_name` (default "Northbridge University"), `registry_label`.
+  `institution_name` (default "Northbridge University"), `registry_label`
+  (default "University Registry").
+
+  `warning_stages` is a `JSONField` holding exactly three entries, validated on
+  save: stages `FIRST`, `SECOND`, `FINAL` in that order, each with an integer
+  `threshold` 0–100, strictly descending. Default `75 / 65 / 50`. Step 7 picks
+  the lowest stage a student's rate falls below.
+
+  The singleton is reached through `SystemPolicy.load()`, which creates the row
+  on first read, so no caller handles a missing policy. A second row and any
+  delete are both refused with an explanation rather than silently absorbed.
   Spec §6.9 requires the threshold to live here, not in code.
   There is deliberately **no `time_format` field** — decision 3 fixes 24-hour
   time system-wide, and a user-editable setting would contradict it.

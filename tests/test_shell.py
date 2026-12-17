@@ -82,7 +82,9 @@ def test_top_bar_shows_breadcrumb_and_identity_without_a_notification_bell(clien
 
 
 @pytest.mark.django_db
-def test_shell_provides_skip_link_landmarks_and_academic_footer(client, admin_staff):
+def test_shell_provides_skip_link_landmarks_and_academic_footer(
+    client, admin_staff, current_period
+):
     client.force_login(admin_staff)
     content = client.get(reverse("overview")).content.decode()
 
@@ -91,6 +93,32 @@ def test_shell_provides_skip_link_landmarks_and_academic_footer(client, admin_st
     assert 'aria-label="Primary"' in content
     assert "Academic Year 2026/27" in content
     assert "Semester I" in content
+
+
+@pytest.mark.django_db
+def test_wordmark_and_descriptor_come_from_the_policy(client, admin_staff):
+    """The screenshots' NORTHBRIDGE / UNIVERSITY REGISTRY, read from the policy.
+
+    Both are stored in their real case; the capitals are a CSS treatment.
+    """
+    client.force_login(admin_staff)
+    content = client.get(reverse("overview")).content.decode()
+
+    assert 'class="sidebar__wordmark">Northbridge<' in content
+    assert 'class="sidebar__descriptor">University Registry<' in content
+
+
+@pytest.mark.django_db
+def test_shell_renders_before_any_reference_data_exists(client, admin_staff):
+    """A migrated but unseeded database must not 500 the shell."""
+    response = client.get(reverse("overview"))
+    assert response.status_code == 302  # signed out, but it resolved
+
+    client.force_login(admin_staff)
+    response = client.get(reverse("overview"))
+
+    assert response.status_code == 200
+    assert "Academic Year" not in response.content.decode()
 
 
 @pytest.mark.django_db

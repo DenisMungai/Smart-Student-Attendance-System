@@ -2,8 +2,7 @@
 
 A lecturer *is* a StaffUser with role=LECTURER rather than a parallel table, so
 "assigned courses" stays a simple FK and a person has one identity (design doc
-section 8). The `department` FK arrives by migration in build-order step 2,
-once `academics.Department` exists.
+section 8).
 """
 
 from __future__ import annotations
@@ -33,6 +32,16 @@ class StaffUser(AbstractUser):
     title = models.CharField(max_length=32, blank=True)
     phone = models.CharField(max_length=32, blank=True)
     role = models.CharField(max_length=32, choices=Role.choices, default=Role.LECTURER)
+    # Nullable: an administrator belongs to the registry, not a teaching
+    # department. PROTECT so a department cannot be deleted out from under its
+    # staff (AGENTS.md section 8).
+    department = models.ForeignKey(
+        "academics.Department",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="staff",
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name", "staff_id"]

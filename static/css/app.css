@@ -416,6 +416,9 @@ summary:focus-visible,
   font-size: var(--text-17);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-brand);
+  /* The institution name is stored in its real case; the wordmark's capitals
+     are a visual treatment, as with the descriptor below. */
+  text-transform: uppercase;
   color: var(--paper-0);
 }
 

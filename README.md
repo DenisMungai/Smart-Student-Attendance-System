@@ -6,11 +6,14 @@ attendance, analyse participation, issue attendance warnings, generate formal
 reports, and optionally verify student identity with consent-based facial
 recognition.
 
-**Build status:** build-order step 1 of 10 ("Foundation") is complete. The
-project, settings, `StaffUser`, login screen, application shell and design
-tokens exist. The nine sidebar destinations route to placeholder pages that use
-the real shell and page header; each names the build-order step that delivers
-it. No attendance data model exists yet.
+**Build status:** build-order steps 1-2 of 10 are complete. Step 1
+("Foundation") delivered the project, settings, `StaffUser`, login screen,
+application shell and design tokens. Step 2 ("Reference data") added the
+`academics` and `policy` apps, the `StaffUser.department` FK and the
+`seed_demo` command, so the shell's wordmark and academic footer now read the
+database rather than constants. The nine sidebar destinations still route to
+placeholder pages, each naming the build-order step that delivers it. No
+attendance data model exists yet.
 
 ---
 
@@ -46,25 +49,33 @@ Edit `.env` and set:
 - `SECRET_KEY` to the value you just generated
 - `DEBUG=True` for local development
 
-Then create the database and an administrator account:
+Then create the database and load the demo data:
 
 ```powershell
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py seed_demo
 ```
 
-`createsuperuser` prompts for the university email (the login identifier), the
-full name and the staff ID, in that order, then the password. Suggested values
-that match the screenshots:
+`seed_demo` creates the reference data and seven staff accounts whose names and
+staff IDs match the screenshots, then prints the password to sign in with. It
+is idempotent — running it twice creates nothing the second time.
 
-| Prompt | Value |
-|---|---|
-| Email | `amina.mwangi@northbridge.ac.ke` |
-| Full name | `Amina Mwangi` |
-| Staff ID | `NU-STAFF-0001` |
-| Password | your choice |
+| Account | Staff ID | Role |
+|---|---|---|
+| `amina.mwangi@northbridge.ac.ke` | `ADM-0012` | Registry Administrator |
+| `e.mwangi@northbridge.ac.ke` | `LEC-0086` | Lecturer |
+| `w.njoroge@northbridge.ac.ke` | `LEC-0112` | Lecturer |
+| `p.achieng@northbridge.ac.ke` | `LEC-0034` | Lecturer |
+| `s.kamau@northbridge.ac.ke` | `FAC-0007` | Faculty Coordinator |
+| `j.barasa@northbridge.ac.ke` | `TTO-0003` | Timetable Officer |
 
-A superuser is created with `role=ADMIN`, so it reaches every screen.
+Amina Mwangi is `role=ADMIN` and a superuser, so she reaches every screen and
+the Django admin. Set your own password with `--password`, or the
+`SEED_DEMO_PASSWORD` environment variable.
+
+To create an account by hand instead, `python manage.py createsuperuser`
+prompts for the university email (the login identifier), the full name and the
+staff ID, in that order, then the password.
 
 Run the server:
 
@@ -98,11 +109,14 @@ be committed.
 manage.py
 config/              settings, urls, wsgi, asgi
 apps/accounts/       StaffUser, its manager, admin, login views
+apps/academics/      Department, Programme, AcademicYear, Semester, seed_demo
+apps/policy/         SystemPolicy singleton: thresholds, warning stages
 core/
   permissions.py     the four-role permission matrix (design doc decision 6)
   mixins.py          RoleRequiredMixin - the only place a role is checked
   navigation.py      sidebar structure, identical for every role
   context_processors.py   academic context for the shell
+  services/academic_calendar.py   current year/semester, shell labels
   views.py           placeholder destinations for the nine nav links
   templatetags/      academic_date and clock filters
 templates/
@@ -172,6 +186,19 @@ pytest
 The Overview dashboard's metric cards, trend chart and classes-in-progress
 panel need `AttendanceRecord` data and arrive at build-order steps 6-7. The
 other eight screens arrive at the steps their placeholder pages name.
+
+`Course`, `ClassSession` and `Enrollment` belong to `academics` but arrive at
+step 5, once there are students to enrol. The Settings screen that edits
+`SystemPolicy` arrives at step 10; until then the policy is editable through
+the Django admin. `seed_demo` grows at steps 3 and 5 rather than being joined
+by further seed commands.
+
+### Attendance policy, not constants
+
+`SystemPolicy` is the single home for the at-risk threshold (75), the late
+window (10 minutes) and the three warning stages. A bare `75` in attendance
+logic is a defect. There is deliberately no time-format setting: time is
+24-hour everywhere, in the UI and in exports.
 
 The design documents that govern the work are `AGENTS.md`,
 `docs/superpowers/specs/2026-12-16-smart-student-attendance-system-design.md`,

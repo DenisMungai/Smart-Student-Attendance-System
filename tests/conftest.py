@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from django.contrib.auth import get_user_model
 
@@ -35,3 +37,27 @@ def staff_factory(db):
 @pytest.fixture
 def admin_staff(staff_factory):
     return staff_factory(role="ADMIN")
+
+
+@pytest.fixture
+def current_period(db):
+    """The current academic year and semester, matching what `seed_demo` sets.
+
+    Anything asserting the shell's academic footer needs this: since
+    build-order step 2 those labels come from the database, and a test database
+    has no reference data unless it asks for it.
+    """
+    from apps.academics.models import AcademicYear, Semester
+    from core.services.academic_calendar import set_current_semester
+
+    year = AcademicYear.objects.create(
+        label="2026/27", start_date=date(2026, 9, 1), end_date=date(2027, 8, 31)
+    )
+    semester = Semester.objects.create(
+        academic_year=year,
+        label="Semester I",
+        start_date=date(2026, 9, 7),
+        end_date=date(2026, 12, 18),
+    )
+    set_current_semester(semester)
+    return semester
