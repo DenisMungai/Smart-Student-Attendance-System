@@ -1,0 +1,13 @@
+{% comment %}
+Empty state (UI spec 8). States what is missing and offers the next action.
+
+Context: empty_title, empty_body
+Optional: empty_action_label + empty_action_url
+{% endcomment %}
+<div class="empty-state">
+  <h3 class="empty-state__title">{{ empty_title }}</h3>
+  <p class="empty-state__body">{{ empty_body }}</p>
+  {% if empty_action_label and empty_action_url %}
+    <a class="btn btn--secondary" href="{{ empty_action_url }}">{{ empty_action_label }}</a>
+  {% endif %}
+</div>

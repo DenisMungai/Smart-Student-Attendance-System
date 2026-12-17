@@ -1,0 +1,37 @@
+{% comment %}
+Sidebar navigation (UI spec 3.2). Rendered identically for every role --
+links are never hidden; a barred screen answers with an explained 403.
+{% endcomment %}
+<nav class="sidebar" id="sidebar" aria-label="Primary">
+  <div class="sidebar__identity">
+    <span class="sidebar__crest">{% include "base/_icons.html" with name="crest-sm" %}</span>
+    <span>
+      <span class="sidebar__wordmark">NORTHBRIDGE</span>
+      <span class="sidebar__descriptor">University Registry</span>
+    </span>
+  </div>
+  <hr class="sidebar__divider">
+
+  <div class="sidebar__nav">
+    {% for group in nav_groups %}
+      <h2 class="sidebar__group-label" id="nav-group-{{ forloop.counter }}">{{ group.label }}</h2>
+      <ul class="sidebar__list" aria-labelledby="nav-group-{{ forloop.counter }}">
+        {% for item in group.items %}
+          <li>
+            <a class="nav-item{% if item.key == nav_key %} nav-item--active{% endif %}"
+               href="{% url item.url_name %}"
+               {% if item.key == nav_key %}aria-current="page"{% endif %}>
+              {% include "base/_icons.html" with name=item.icon %}
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </div>
+
+  <div class="sidebar__footer">
+    <div>{{ academic_year_label }}</div>
+    <div>{{ semester_label }}</div>
+  </div>
+</nav>

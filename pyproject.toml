@@ -1,0 +1,34 @@
+# Tooling configuration. There is no build step and no packaging target; this
+# file exists so ruff and pytest-django have one home (AGENTS.md section 19).
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # import sorting
+    "UP",  # pyupgrade
+    "B",   # bugbear
+    "DJ",  # flake8-django
+    "C4",  # comprehensions
+]
+ignore = [
+    "B008",  # Django idioms call functions in argument defaults
+]
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings.py" = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-q"

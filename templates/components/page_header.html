@@ -1,0 +1,19 @@
+{% comment %}
+Page header (UI spec 3.3 / AGENTS.md section 9.3). Renders the page's single
+h1. Every internal screen includes this file; none writes its own title block.
+
+Context: page_eyebrow, page_title, page_supporting
+Optional: action_label + action_url (right-aligned primary action)
+{% endcomment %}
+<div class="page-header">
+  <div>
+    <span class="page-header__eyebrow">{{ page_eyebrow }}</span>
+    <h1 class="page-header__title">{{ page_title }}</h1>
+    {% if page_supporting %}<p class="page-header__supporting">{{ page_supporting }}</p>{% endif %}
+  </div>
+  {% if action_label and action_url %}
+    <div class="page-header__action">
+      <a class="btn btn--primary" href="{{ action_url }}">{{ action_label }}</a>
+    </div>
+  {% endif %}
+</div>

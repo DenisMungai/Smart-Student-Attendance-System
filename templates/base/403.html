@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Access not permitted &middot; {{ institution_name }} Registry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <main class="message-page" id="main-content">
+    <div class="message-card">
+      <span class="message-card__eyebrow">Access not permitted</span>
+      <h1 class="message-card__title">You cannot open this screen</h1>
+      <p class="message-card__body">
+        &ldquo;{{ area_label }}&rdquo; is open to the {{ allowed_roles }} role.
+        Your account is signed in as {{ user.role_label }}.
+      </p>
+      <p class="message-card__body">
+        If you need this access for your work, ask the registry administrator to
+        change your role. Nothing has been recorded against your account beyond
+        this refusal.
+      </p>
+      <div class="message-card__actions">
+        <a class="btn btn--secondary" href="{% url 'overview' %}">Back to Overview</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,562 @@
+# Smart Student Attendance System — Design
+
+**Date:** 16 December 2026
+**Status:** Awaiting approval
+**Design source:** `Smart Student Attendance System.md` (UI spec v1.0) + `UI_Design/*.png` (18 screens)
+**Coursework source:** project objective brief, sections A–G
+
+---
+
+## 1. Intent and why
+
+Build a working, demonstrable attendance management application for university
+classes, as specified by the coursework brief, presented through the exact
+institutional interface already designed in the UI spec and screenshots.
+
+Two audiences must both be satisfied:
+
+1. **The marker.** Every lettered requirement in the brief (A student
+   registration, B lecturer management, C course and class management,
+   D attendance recording, E attendance analysis, F facial recognition,
+   G reporting) must be visibly working, backed by a real database, with
+   reports and an optional image-based recognition feature.
+2. **The design.** The screenshots are not a mood board. They are the
+   specification. A reviewer should be able to put a screenshot beside the
+   running app and see the same thing.
+
+The system is an **institutional registry tool**, not a generic dashboard.
+It is used by staff during a live class, so the attendance register is the
+screen that must be fastest and least ambiguous.
+
+---
+
+## 2. Goals
+
+- Implement all 18 screens in the UI spec, faithful to its tokens, type scale,
+  spacing, component hierarchy and status vocabulary.
+- Cover brief sections A–G with real, persisted behaviour — not mock screens.
+- Keep attendance records auditable: who changed what, when.
+- Make facial recognition genuinely functional, genuinely optional, and
+  genuinely consent-gated.
+- Run on one machine with a short, boring setup: clone, install, migrate, seed,
+  run. No Docker, no Node, no compilers, no model downloads.
+
+## 3. Non-goals
+
+- Student-facing login or self-service. The UI spec is explicit that users are
+  registry staff; the brief's "student registration" means staff creating
+  student records.
+- Timetable generation, grading, fees, LMS integration, SMS/email delivery.
+- Mobile apps. The design target is a 1440–1496 px desktop workspace.
+- Production hosting concerns: Postgres, Docker, CI, horizontal scaling.
+- Real-time push (WebSockets). Polling where liveness is needed is enough.
+- Bulk import, report scheduling, a custom report builder, outbound contact and
+  in-app notifications. These controls appear in the screenshots but have no
+  specified behaviour, no backing model and no delivery channel. They are
+  **omitted from the UI entirely** (decision 15).
+
+## 4. Anti-goals
+
+Things that would make this a failure even if it technically ran:
+
+- **Facial recognition as the only path to attendance.** The brief and the UI
+  spec both forbid it. Manual entry stays adjacent and always available.
+- **Storing raw student face photographs as biometric data**, or enrolling a
+  face without a recorded, explicit consent record.
+- **Reports generated from whatever is on screen.** Spec §11: reports are
+  generated from saved records.
+- **A hard-coded 75% at-risk threshold.** Spec §6.9: it is a policy value,
+  configurable in settings.
+- **Colour-only status.** Spec §4.6 and §9: every chip carries a readable label.
+- **A pretty shell over a fake database.** Seed data exists to populate the
+  demo, not to replace persistence.
+
+---
+
+## 5. Constraints
+
+| Constraint | Source | Consequence |
+|---|---|---|
+| Python | User | Rules out a JS/TS stack |
+| Windows 11, Python 3.12.10, pip 26.2.1 | Environment check | No build-from-source dependencies (no dlib) |
+| "Easy and not painful to build" face recognition | User | OpenCV LBPH, pip-only, no model download |
+| Academic project / demo | User | SQLite, rich seed data, zero-step run |
+| Desktop-first 1440 px, degrade to tablet and narrow | Spec §7 | CSS breakpoints at 1200 / 768 |
+| WCAG 2.2 AA | Spec §9 | Contrast, focus states, label-not-colour, keyboard paths |
+| Camera access requires a secure context | Browser | `localhost` is a secure context; documented |
+
+---
+
+## 6. Approaches considered
+
+### A. Django + templates + HTMX — **chosen**
+
+Django's ORM, migrations, custom user model, permission system, ModelForms with
+inline validation, sessions, CSRF and pagination map directly onto what this
+app is: nine entities, two staff roles, forms on most screens, tables on the
+rest. The admin site is a free back door for demo data management.
+HTMX (a single CDN script) handles roster status toggles, table filtering and
+face-scan polling without introducing a bundler.
+
+*Trades off:* Django conventions must be learned and followed; more files than a
+Flask app of the same size.
+
+### B. FastAPI + Jinja2 + SQLModel + Alembic
+
+Modern and pleasant for JSON APIs, but this app is server-rendered forms. Auth,
+sessions, CSRF, form validation, flash messages, pagination and an admin would
+all be hand-written — several hundred lines of plumbing that Django already has,
+tested, with nothing gained for a single-machine demo.
+
+*Rejected:* highest effort-to-feature ratio of the three.
+
+### C. Flask + SQLAlchemy + Flask-Login + WTForms + Flask-Migrate
+
+The middle path. Workable, but assembles five libraries to reach where Django
+starts, and each is a separate thing to configure, document and defend in a
+write-up.
+
+*Rejected:* all of Django's cost, less of its benefit.
+
+### Rejected outright
+
+- **Tkinter / PyQt desktop app** — every screenshot is a web layout with a
+  browser-style shell. A desktop toolkit cannot reproduce it.
+- **Streamlit / Gradio** — cannot express this design system at all.
+- **React/Next front end** — a build toolchain, a second language, and an
+  explicit non-goal for an academic demo.
+
+---
+
+## 7. The stack
+
+| Layer | Choice | Note |
+|---|---|---|
+| Framework | Django 5.1.x | LTS-adjacent, stable on 3.12 |
+| Database | SQLite | File-based, zero setup |
+| Templates | Django Template Language | Server-rendered |
+| Interactivity | HTMX 2.x via CDN, with a vendored local copy | No build step |
+| CSS | Hand-written, CSS custom properties from spec §4.1 | No framework, no build |
+| Fonts | Libre Baskerville + DM Sans (Google Fonts, local fallback stack) | Spec §4.2 |
+| Charts | Server-rendered inline SVG + CSS meters | Values always rendered as text |
+| Images | Pillow | Student photo handling |
+| Face detection | `opencv-contrib-python` Haar cascade (bundled with OpenCV) | No download |
+| Face recognition | `cv2.face.LBPHFaceRecognizer` | Pure pip, incremental `update()` |
+| Encryption at rest | `cryptography` (Fernet) | Face templates only |
+| PDF reports | ReportLab | |
+| Excel reports | openpyxl | |
+| CSV reports | stdlib `csv` | |
+| Config | `django-environ` + `.env` | Secret key, encryption key |
+| Tests | pytest + pytest-django | |
+| Lint/format | ruff | One tool, fast |
+
+---
+
+## 8. Data model
+
+Django apps, each owning its entities:
+
+### `accounts`
+- **`StaffUser`** (`AbstractUser`) — the brief's "lecturer account details" and
+  the spec's "Staff account". Fields: `staff_id` (unique), `full_name`, `email`
+  (login identifier), `phone`, `department` (FK), `role`
+  `role`, `title`, `is_active`, `last_login`.
+
+  **Four roles**, matching the user types the UI spec names throughout:
+  `ADMIN` (Registry Administrator), `FACULTY_COORDINATOR`,
+  `TIMETABLE_OFFICER`, `LECTURER`.
+
+  A lecturer **is** a `StaffUser` with `role=LECTURER` — not a parallel table.
+  This keeps "assigned courses" a simple FK and avoids two sources of truth for
+  a person's identity. Permissions are a matrix, not a hierarchy — see
+  decision 6.
+
+### `academics`
+- **`Department`** — name, code.
+- **`Programme`** — name, code, `department` FK.
+- **`AcademicYear`** — label (`2026/27`), start, end, `is_current`.
+- **`Semester`** — `academic_year` FK, label (`Semester I`), start, end, `is_current`.
+- **`Course`** — `code` (`CSC 214`), `title`, `lecturer` FK → StaffUser
+  (limited to `role=LECTURER`), `department` FK, `semester` FK, `venue`,
+  `weekday`, `start_time`, `end_time`, `is_active`. Brief C: code, title,
+  assigned lecturer, venue, semester, academic year. The recurrence fields
+  produce the `Mon · 10:00–12:00` schedule string in `courses.png` and drive
+  session generation (decision 10).
+- **`ClassSession`** — `course` FK, `session_date`, `start_time`, `end_time`,
+  `venue` (defaults from course), `status`
+  (`SCHEDULED` | `LIVE` | `COMPLETED` | `CANCELLED`). Brief C: class date,
+  starting time, ending time. Spec §11: each class session is a distinct record.
+- **`Enrollment`** — `student` FK, `course` FK, `enrolled_on`. Drives roster
+  membership and the "86 enrolled" counts.
+
+### `students`
+- **`Student`** — `student_id` (unique, brief A.1), `registration_number`
+  (unique, A.2), `full_name` (A.3), `programme` FK (A.4), `department` FK (A.5),
+  `year_of_study` (A.6), `phone` (A.7), `email` (A.8), `photograph` (A.9),
+  `status` (`ACTIVE` | `ARCHIVED`), `created_at`.
+
+### `attendance`
+- **`AttendanceRecord`** — `session` FK, `student` FK, `status`
+  (`PRESENT` | `LATE` | `ABSENT` | `EXCUSED`), `arrival_time`,
+  `departure_time`, `method` (`MANUAL` | `FACE`), `note`, `marked_by` FK,
+  `marked_at`. Unique together (`session`, `student`). This is the
+  student–session relationship the spec §11 requires.
+- **`RegisterSaveAudit`** — `session` FK, `saved_by` FK, `saved_at`,
+  `rows_changed` (int), `change_detail` (JSON). Spec §6.8: the save must
+  preserve an audit trail of staff member, timestamp and changed rows.
+- **`AttendanceWarning`** — `student` FK, `course` FK (nullable, for an
+  overall warning), `stage` (`FIRST` | `SECOND` | `FINAL`),
+  `attendance_rate_at_issue`, `issued_by` FK, `issued_at`, `next_action`,
+  `status` (`OPEN` | `ACKNOWLEDGED` | `RESOLVED`).
+
+### `faces`
+- **`FaceConsent`** — `student` OneToOne, `explained_confirmed` (bool),
+  `granted_at`, `granted_by` FK, `revoked_at`, `revoked_by` FK.
+  Enrollment is blocked unless an active consent row exists.
+- **`FaceTemplate`** — `student` FK, `payload` (Fernet-encrypted bytes),
+  `algorithm_version`, `created_at`. See §10 for what the payload is and why.
+- **`FaceVerificationLog`** — `attempted_at`, `session` FK (nullable),
+  `matched_student` FK (nullable), `outcome`
+  (`MATCH` | `NO_MATCH` | `LOW_CONFIDENCE` | `NO_CONSENT` | `ERROR`),
+  `confidence`, `operator` FK.
+
+### `reports`
+- **`GeneratedReport`** — `name`, `report_type`
+  (`DAILY` | `WEEKLY` | `MONTHLY` | `COURSE` | `STUDENT`), `scope` (JSON:
+  department / course / student / period), `period_start`, `period_end`,
+  `generated_by` FK, `generated_at`, `format` (`PDF` | `XLSX` | `CSV`),
+  `file`. Backs the "Recent reports" archive.
+
+### `policy`
+- **`SystemPolicy`** — singleton. `at_risk_threshold` (default 75),
+  `late_after_minutes` (default 10), `warning_stages`,
+  `institution_name` (default "Northbridge University"), `registry_label`.
+  Spec §6.9 requires the threshold to live here, not in code.
+  There is deliberately **no `time_format` field** — decision 3 fixes 24-hour
+  time system-wide, and a user-editable setting would contradict it.
+
+---
+
+## 9. Decisions made in this design
+
+These were not specified and are my calls. They are cheap to change.
+
+1. **Attendance rate formula.**
+   `rate = (present + late) / (total sessions − excused)`.
+   A late arrival still attended. An excused absence is documented and approved,
+   so it should not punish the student — it leaves the denominator.
+   Exposed as a single function so a marker can see and change it.
+2. **"Late" is derived, then editable.** When a register is saved with an
+   arrival time later than `start_time + late_after_minutes`, status defaults to
+   `LATE`. Staff may override. Overrides are audited.
+3. **24-hour time everywhere.** Spec §10 says pick one convention; rosters
+   already use 24-hour and that is the operational screen.
+4. **Dates render `DD Month YYYY`** in views, ISO in exports.
+5. **Login is by university email**, matching the login screenshot's "University
+   email" field, not a username.
+6. **Permissions are a four-role matrix, enforced server-side.**
+   Scoping alone is not enough; some screens are barred outright.
+
+   | Screen area | Admin | Faculty coordinator | Timetable officer | Lecturer |
+   |---|:--:|:--:|:--:|:--:|
+   | Overview | ✓ | ✓ | ✓ | ✓ own |
+   | Students: directory, profile | ✓ | ✓ | — | ✓ own students |
+   | Students: register, archive | ✓ | — | — | — |
+   | Lecturers: directory, profile | ✓ | ✓ read | — | — |
+   | Lecturers: create, deactivate | ✓ | — | — | — |
+   | Courses & sessions: view | ✓ | ✓ | ✓ | ✓ own |
+   | Courses & sessions: create, edit | ✓ | — | ✓ | — |
+   | Attendance register | ✓ | ✓ | — | ✓ own |
+   | Analysis | ✓ | ✓ | — | ✓ own |
+   | Warnings: view | ✓ | ✓ | — | ✓ own |
+   | Warnings: issue | ✓ | ✓ | — | — |
+   | Reports | ✓ | ✓ | — | ✓ own |
+   | Face consent, enrollment, desk | ✓ | — | — | ✓ own sessions |
+   | Settings: own profile | ✓ | ✓ | ✓ | ✓ |
+   | Settings: System policy | ✓ | — | — | — |
+
+   "own" means scoped by queryset to courses the user is assigned to.
+   A barred screen returns **403 with an explanation**, not a hidden link —
+   the sidebar stays identical to the screenshots for every role.
+   The matrix lives in one place, `core/permissions.py`, and is unit tested
+   role-by-role.
+7. **Deactivating a lecturer never deletes attendance history** (spec §6.7).
+   Archiving a student likewise — `status=ARCHIVED`, records retained.
+8. **The spec's duplicate section numbers** (6.7, 6.11, 6.12 each appear twice)
+   are treated as distinct screens; all are built.
+9. **Seed data is demo-sized, with screenshot-accurate names.**
+   Roughly 60 students, 6 courses, 4 lecturers across 3 departments, 2 weeks of
+   sessions, a few hundred attendance records. Named records match the
+   screenshots exactly — Amina Mwangi as Registry Administrator, CSC 214 Data
+   Structures, EDU 306 Curriculum Studies, BIT 220 Systems Analysis, ACC 102,
+   LAW 201, Academic Year 2026/27 Semester I.
+
+   **Accepted deviation:** headline figures will not read 1,842 students or
+   1,284 present. Layout, components and tokens match the screenshots; the
+   magnitudes do not. This is the deliberate trade for a seed that runs in
+   seconds and a database a reviewer can actually inspect. Every figure shown
+   is still computed from real `AttendanceRecord` rows — the anti-goal is a
+   fake database, not a small one.
+
+10. **Class sessions are generated from course recurrence.**
+    Creating a course with a weekday and time generates one `ClassSession` per
+    week for the semester. `+ Create class` on the course page adds or extends
+    sessions. Without this nothing explains `courses.png`'s `Mon · 10:00–12:00`
+    schedule string or a term's worth of sessions.
+
+11. **Enrollment gets a small management surface.** A "Manage enrolment" panel
+    on the course detail page adds and removes students. The 18 screenshots
+    have no such screen, but rosters cannot exist without it and brief C is
+    otherwise half-demonstrable. It follows the existing panel and data-table
+    components, so it introduces no new visual language.
+
+12. **Attendance register row behaviour.** The screenshots show a checkbox, an
+    arrival column and a status chip, but no control that produces either.
+    Resolved as:
+    - The checkbox marks **Present** and stamps `arrival_time`. Within the
+      session window it stamps the current time; outside it (backfilling a past
+      session) it stamps `session.start_time`, so a late save never marks a
+      whole class Late.
+    - The status chip is a **button** opening Present / Late / Absent /
+      Excused. Keyboard reachable, which an acceptance criterion requires.
+    - `arrival_time` and `departure_time` are editable inline.
+    - The register **paginates at 50** with search. "Mark all present" applies
+      to the filtered roster and asks for confirmation naming the count.
+    - One save writes **one** `RegisterSaveAudit` row listing every changed row.
+
+13. **The face verification desk requires a class session.**
+    `AttendanceRecord` is unique on (`session`, `student`) and cannot exist
+    without one, and `facial.png` has no selector. A session selector is added
+    to the camera panel header. It defaults to the session the operator arrived
+    from (`?session=`), and when opened cold it must be chosen explicitly —
+    never inferred, because concurrent live sessions are normal.
+
+14. **Face enrollment capture is a 19th screen.** `faceConsent.png` ends at
+    "Continue to camera" and no screenshot follows. The capture screen reuses
+    the verification desk's camera panel layout and captures **5 samples** for
+    LBPH. Designed from the spec's component vocabulary, not invented freehand.
+
+15. **Unspecified controls are omitted, not faked.** Import students, Import
+    timetable, Schedule report, Create custom report, Contact, and the
+    notification bell have no specified behaviour, no backing model, and in
+    several cases need a delivery channel that is an explicit non-goal.
+    They are **removed from the UI**. Report format choice (PDF / XLSX / CSV),
+    which the model does support, becomes a real selector on each report card.
+
+    **Accepted deviation:** these screens will differ from their screenshots by
+    the absence of those controls. Omitting them was chosen over dead buttons.
+    The full list is reproduced in `AGENTS.md` §9.8 so it stays visible.
+
+16. **Lecturer credentials.** No email is sent — delivery is a non-goal. An
+    administrator sets an initial password from the lecturer profile, and in
+    development the invitation is written to the server console. The
+    screenshots' "an account invitation will be sent" and "managed by ICT
+    Services" copy is retained, with a short development note beside it.
+
+---
+
+## 10. Facial recognition design
+
+**Engine:** OpenCV Haar cascade for detection, `cv2.face.LBPHFaceRecognizer`
+for 1:N matching. Chosen because it installs with one `pip install
+opencv-contrib-python`, needs no compiler and no downloaded model, and runs on
+CPU in milliseconds — the user's stated requirement.
+
+**Flow:**
+1. **Consent** (`faceConsent.png`) — purpose, stored data, access, retention and
+   withdrawal are shown; staff confirm the form was explained; a `FaceConsent`
+   row is written. No consent, no enrollment. This is a hard server-side gate.
+2. **Enrollment** — browser captures frames via `getUserMedia`, posts them to
+   the server, server detects the face, normalises to 160×160 grayscale, and
+   stores it encrypted.
+3. **Verification** (`facial.png`) — a frame is posted, detected, matched
+   against the trained recogniser. Above the confidence threshold: green
+   confirmation with the student identity, and an `AttendanceRecord` with
+   `method=FACE`. Below it, or no match: the screen explains the manual step
+   (spec §6.11 — "explain the next manual step instead of a generic error").
+4. **Revocation** — deletes templates, marks consent revoked, retrains the
+   recogniser, logs the action.
+
+**On "encrypted template, not an image copy" (spec §6.11).**
+LBPH is trained from image samples; it cannot be trained from a histogram alone.
+Being honest about this rather than pretending otherwise:
+
+- The original student photograph is **never** used as biometric data.
+- What is stored is a derived artefact: a cropped, aligned, 160×160 grayscale
+  face patch — not a recognisable portrait file in the media directory —
+  **encrypted at rest with Fernet (AES-128-CBC + HMAC)**, with the key in
+  `.env`, never in the database and never in version control.
+- Templates live in the database, not on disk, so a stolen media folder yields
+  nothing.
+- Incremental enrollment uses `recognizer.update()`, so adding one student does
+  not require decrypting everyone else's.
+- Keeping the encrypted patches (rather than only the trained model file) is a
+  deliberate trade-off: it is what makes consent revocation and model rebuild
+  possible. The alternative — an opaque, unrebuildable model blob — would make
+  "delete my face data" unverifiable.
+
+This trade-off is documented in the app's own privacy panel, not just here.
+
+**Fallback is structural, not decorative.** The face verification screen carries
+an "Open manual register" action at the top; the attendance register never
+requires the camera; and `FaceEngine` sits behind a small interface with a
+`NullFaceEngine` that returns `NO_MATCH`, so the app runs fully with OpenCV
+absent or no camera attached.
+
+---
+
+## 11. Project structure
+
+```text
+smart_attendance/
+├── manage.py
+├── requirements.txt
+├── .env.example
+├── README.md
+├── AGENTS.md
+├── config/                 # settings, urls, wsgi
+├── apps/
+│   ├── accounts/           # StaffUser, auth, settings screen
+│   ├── academics/          # Department, Programme, Course, ClassSession
+│   ├── students/           # Student directory, registration, profile
+│   ├── attendance/         # Register, analysis, warnings
+│   ├── faces/              # Consent, enrollment, verification
+│   ├── reports/            # Generation, preview, archive
+│   └── policy/             # SystemPolicy singleton
+├── core/
+│   ├── services/           # attendance_stats, report_builder, face_engine
+│   ├── templatetags/       # chips, meters, svg charts, date/time filters
+│   └── mixins.py           # role enforcement
+├── templates/
+│   ├── base/               # shell: sidebar, topbar, page header
+│   ├── components/         # panel, data_table, metric_card, chip, form_field
+│   └── <app>/              # one folder per app
+├── static/
+│   ├── css/tokens.css      # spec §4.1 and §4.3, verbatim
+│   ├── css/app.css
+│   ├── js/                 # camera.js, roster.js
+│   └── vendor/htmx.min.js
+└── tests/
+```
+
+**Layering rule:** views are thin. Anything that computes (attendance rates,
+risk, report contents, face matching) lives in `core/services/` and is unit
+tested without HTTP. Templates display; they do not calculate.
+
+---
+
+## 12. Build order
+
+1. **Foundation** — project, settings, `StaffUser`, login screen, application
+   shell (sidebar, top bar, page header), `tokens.css`. The shell is built once
+   and reused; it is the single highest-leverage piece.
+2. **Reference data** — Department, Programme, AcademicYear, Semester, policy
+   singleton, seed command.
+3. **Students** — directory, registration, profile. (Brief A)
+4. **Lecturers** — directory, creation, profile. (Brief B)
+5. **Courses and sessions** — directory, creation. (Brief C)
+6. **Attendance register** — the operational screen, with audit. (Brief D)
+7. **Analysis and warnings** — metrics, meters, donut, thresholds. (Brief E)
+8. **Reports** — generation, preview, archive, PDF/XLSX/CSV. (Brief G)
+9. **Faces** — consent, enrollment, verification desk. (Brief F)
+10. **Settings**, responsive passes, accessibility pass, tests.
+
+Each step ends with the screen matching its screenshot.
+
+---
+
+## 13. Acceptance
+
+- All 18 screens exist, routable, and visually match their screenshot at
+  1440 px: sidebar 250 px, top bar 72 px, serif page titles, correct tokens —
+  except for the controls listed in decision 15, and the magnitude of seeded
+  figures per decision 9. Plus the two added surfaces: face enrollment capture
+  (decision 14) and the enrolment panel (decision 11).
+- Brief A–G each demonstrable end-to-end on seeded data.
+- `AttendanceRecord` is the only source for every rate shown anywhere.
+- Attendance rate, absenteeism, at-risk and warning logic are unit tested,
+  including the excused-absence edge case.
+- Threshold change in Settings visibly changes the at-risk count and the
+  warnings list.
+- Face enrollment is refused without consent; revocation removes templates;
+  manual attendance works with the camera unplugged.
+- Generated files carry institution name, period, scope, generated-by and
+  timestamp (spec §6.10).
+- Keyboard-only path through session selection, roster status change and report
+  filters; visible focus states throughout.
+- Every cell of the decision-6 permission matrix is covered by a test: each
+  role reaches what it should and gets 403 on what it should not.
+- `ruff check` and `pytest` clean.
+- `README.md` gets a reviewer from clone to running app in five commands.
+
+---
+
+## 14. Left to the builder
+
+- Exact Django app/module splits below the level named above.
+- Form widget composition, template partial granularity, URL naming.
+- Test case selection beyond the acceptance list.
+- Icon set (inline SVG, matching the sidebar glyphs in the screenshots).
+- Pagination page size, search field debounce, HTMX swap targets.
+
+---
+
+## Appendix A — Coursework brief, sections A–G
+
+Reproduced verbatim so the implementation can be checked against it without
+leaving the repository.
+
+**Project objective:** To develop a computerized attendance application for
+recording and monitoring student attendance in university classes.
+
+**A. Student registration.** Students should create: 1. Student identification
+number. 2. Registration number. 3. Full name. 4. Programme. 5. Department.
+6. Year of study. 7. Telephone number. 8. Email address. 9. Student photograph.
+
+**B. Lecturer management.** Lecturer identification number. Lecturer name.
+Department. Assigned courses. Telephone number. Email address. Lecturer account
+details.
+
+**C. Course and class management.** Students should implement: 1. Course code.
+2. Course title. 3. Assigned lecturer. 4. Class venue. 5. Class date.
+6. Starting time. 7. Ending time. 8. Semester. 9. Academic year.
+
+**D. Attendance recording.** The system should support: Recording student
+attendance. Selecting the course. Selecting the class session. Recording
+attendance dates. Recording arrival times. Recording departure times.
+Identifying present students. Identifying absent students. Recording late
+arrivals. Recording excused absences.
+
+**E. Attendance analysis.** Students should create features for: 1. Calculating
+attendance percentages. 2. Calculating absenteeism percentages. 3. Identifying
+students with poor attendance. 4. Tracking attendance by course. 5. Tracking
+attendance by student. 6. Comparing attendance across semesters. 7. Generating
+attendance warnings.
+
+**F. Facial recognition (advanced option).** Students who implement facial
+recognition should include: Face image registration with consent. Face
+detection. Face recognition. Matching captured faces with registered students.
+Recording attendance after successful verification. Handling unsuccessful
+recognition. A manual attendance alternative. Facial data must be securely
+handled, and students should not use facial recognition as the only attendance
+method.
+
+**G. Reporting.** Daily attendance reports. Weekly attendance reports. Monthly
+attendance reports. Course attendance reports. Individual student attendance
+records. Attendance percentage charts.
+
+**Expected deliverables:** A working attendance management application with a
+database, attendance reports and optionally an image-based recognition feature.
+
+### Coverage map
+
+| Brief | Where it is built |
+|---|---|
+| A | `students` app — registration form, directory, profile |
+| B | `accounts` app — lecturer creation, directory, profile, account actions |
+| C | `academics` app — course creation with recurrence, session generation |
+| D | `attendance` app — register, four statuses, arrival/departure, audit |
+| E | `core/services/attendance_stats.py` — analysis screen, warnings |
+| E.6 "compare across semesters" | Analysis screen, "Compare semesters" control |
+| F | `faces` app — consent, enrollment, desk, manual fallback, logging |
+| G | `reports` app — daily/weekly/monthly/course/student, charts on analysis |

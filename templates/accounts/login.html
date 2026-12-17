@@ -1,0 +1,87 @@
+{% comment %}
+Login screen -- UI_Design/login.png, UI spec 6.1.
+Two-column full-height composition; no application shell.
+{% endcomment %}
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in to Registry &middot; {{ institution_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <div class="login">
+
+    <section class="login__brandside" aria-label="{{ institution_name }}">
+      <div class="login__arcs" aria-hidden="true">
+        <span class="login__arc"></span>
+        <span class="login__arc login__arc--2"></span>
+        <span class="login__arc login__arc--3"></span>
+      </div>
+
+      <div class="login__lockup">
+        {% include "base/_icons.html" with name="crest" %}
+        <span>
+          <span class="login__wordmark">NORTHBRIDGE UNIVERSITY</span>
+          <span class="login__descriptor">Registry &amp; Academic Affairs</span>
+        </span>
+      </div>
+
+      <div class="login__statement">
+        <p class="login__headline">Every class.<br>Every student.<br>Accounted for.</p>
+        <p class="login__copy">A dependable attendance record for a university that values
+          presence, progress and student support.</p>
+      </div>
+
+      <p class="login__campus">{{ institution_name }} &middot; {{ campus_name }}</p>
+    </section>
+
+    <main class="login__formside" id="main-content">
+      <div class="login__panel">
+        <span class="login__eyebrow">Staff access</span>
+        <h1 class="login__title">Sign in to Registry</h1>
+        <p class="login__supporting">Use your university account to manage attendance and reports.</p>
+
+        <form class="login__form" method="post" action="{% url 'login' %}" novalidate>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert--error" role="alert">
+              {% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}
+            </div>
+          {% endif %}
+
+          {% include "components/form_field.html" with field=form.username %}
+          {% include "components/form_field.html" with field=form.password %}
+
+          <div class="login__options">
+            <label class="login__remember" for="remember_me">
+              <input type="checkbox" id="remember_me" name="remember_me" value="1"
+                     {% if remember_me %}checked{% endif %}>
+              <span>Remember me</span>
+            </label>
+            <a class="login__forgot" href="{% url 'password_help' %}">Forgot password?</a>
+          </div>
+
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          <div class="login__submit">
+            <button type="submit" class="btn btn--primary btn--block">Sign in securely</button>
+          </div>
+        </form>
+
+        <p class="login__note">
+          Access is monitored and protected by university policy.<br>
+          &copy; 2026 {{ institution_name }}
+        </p>
+      </div>
+    </main>
+
+  </div>
+</body>
+</html>

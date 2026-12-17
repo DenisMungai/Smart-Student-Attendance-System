@@ -1,0 +1,46 @@
+{% comment %}
+Top bar (UI spec 3.3). The notification bell is omitted, and the vertical
+divider that separated it from the identity block goes with it
+(AGENTS.md section 9.8). Sign-out is a form that POSTs: Django 5.x LogoutView
+rejects GET.
+{% endcomment %}
+<header class="topbar">
+  <button type="button"
+          class="topbar__menu-button"
+          id="drawer-toggle"
+          aria-controls="sidebar"
+          aria-expanded="false">
+    {% include "base/_icons.html" with name="menu" %}
+    <span>Menu</span>
+  </button>
+
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <ol class="breadcrumb__list">
+      <li>Registry</li>
+      <li aria-hidden="true">/</li>
+      <li class="breadcrumb__current" aria-current="page">{{ breadcrumb_section }}</li>
+    </ol>
+  </nav>
+
+  <div class="identity">
+    <button type="button"
+            class="identity__trigger"
+            id="identity-trigger"
+            aria-controls="identity-menu"
+            aria-expanded="false"
+            aria-haspopup="true">
+      <span class="identity__avatar" aria-hidden="true">{{ user.initials }}</span>
+      <span>
+        <span class="identity__name">{{ user.full_name }}</span>
+        <span class="identity__role">{{ user.role_label }}</span>
+      </span>
+    </button>
+
+    <div class="identity__menu" id="identity-menu" role="menu" aria-labelledby="identity-trigger" hidden>
+      <form method="post" action="{% url 'logout' %}" role="none">
+        {% csrf_token %}
+        <button type="submit" class="identity__menu-item" role="menuitem">Sign out</button>
+      </form>
+    </div>
+  </div>
+</header>

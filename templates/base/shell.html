@@ -1,0 +1,46 @@
+{% comment %}
+The application shell: sidebar, top bar and page body, implemented once.
+Page templates extend this file; shell markup is never copied into a page
+(AGENTS.md section 9.2).
+
+Blocks a page template fills:
+  page_header  -- the page_header component include
+  content      -- the screen body
+Context a view must supply:
+  nav_key, breadcrumb_section, page_eyebrow, page_title, page_supporting
+{% endcomment %}
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title }}{% endblock %} &middot; {{ institution_name }} Registry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="shell" id="shell">
+    <div class="shell__drawer-backdrop" id="drawer-backdrop" hidden></div>
+    {% include "base/_sidebar.html" %}
+
+    <div class="shell__main">
+      {% include "base/_topbar.html" %}
+
+      <main class="page-body" id="main-content" tabindex="-1">
+        {% block page_header %}{% endblock %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/shell.js' %}" defer></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

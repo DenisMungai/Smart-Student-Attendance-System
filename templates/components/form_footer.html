@@ -1,0 +1,12 @@
+{% comment %}
+Form footer (UI spec 4.5: primary action at the right edge of the footer).
+
+Context: submit_label
+Optional: cancel_label + cancel_url
+{% endcomment %}
+<div class="form-footer">
+  {% if cancel_label and cancel_url %}
+    <a class="btn btn--secondary" href="{{ cancel_url }}">{{ cancel_label }}</a>
+  {% endif %}
+  <button type="submit" class="btn btn--primary">{{ submit_label }}</button>
+</div>

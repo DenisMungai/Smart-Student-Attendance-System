@@ -1,0 +1,114 @@
+/* Design tokens.
+ *
+ * The twelve colour tokens and the seven spacing tokens below are transcribed
+ * verbatim from the UI specification sections 4.1 and 4.3. This is the only
+ * file in the project that may contain a raw hex colour or a raw px value
+ * (AGENTS.md section 9.1). Everything else references these custom properties.
+ */
+
+:root {
+  /* --- UI spec 4.1: colour tokens -------------------------------------- */
+  --navy-900: #11233F;   /* Sidebar, primary buttons, headings */
+  --navy-800: #193457;   /* Supporting dark surfaces and hover states */
+  --ink-900: #1F2937;    /* Body text */
+  --muted-600: #6B7280;  /* Secondary text, metadata, helper text */
+  --gold-500: #C6A15B;   /* Crest, institutional accent */
+  --oxblood-600: #8E303B;/* Current period, destructive or attention actions */
+  --green-700: #2F7659;  /* Present, healthy, active, successful states */
+  --amber-700: #B97623;  /* Late, monitor, pending, warning states */
+  --blue-700: #3669A9;   /* Informational states and secondary actions */
+  --canvas-100: #F4F6F8; /* Application background */
+  --line-200: #DFE5EC;   /* Borders and dividers */
+  --paper-0: #FFFFFF;    /* Cards, table surfaces, form surfaces */
+
+  /* --- UI spec 4.3: spacing scale, 4 px base ---------------------------- */
+  --space-1: 4px;   /* Icon-to-label gap */
+  --space-2: 8px;   /* Small internal gap */
+  --space-3: 12px;  /* Table cell and field spacing */
+  --space-4: 16px;  /* Card gap and control spacing */
+  --space-5: 20px;  /* Panel padding */
+  --space-6: 24px;  /* Section separation */
+  --space-8: 32px;  /* Page padding and major grouping */
+
+  /* --- Derived surfaces -------------------------------------------------
+   * Tints of the tokens above, needed by the navy sidebar and the login
+   * panel. They live here so no other file states a colour literal.
+   */
+  --navy-700: #23436C;          /* Top of the login gradient, arc strokes */
+  --navy-750: #1D3A5F;          /* Sidebar nav hover */
+  --sidebar-text: #C7D3E3;      /* Pale blue-white nav labels */
+  --sidebar-muted: #8399B6;     /* Group labels and academic footer */
+  --sidebar-divider: rgba(255, 255, 255, 0.12);
+  --avatar-surface: #DCE6F2;    /* Pale blue initials avatar */
+  --chip-green-surface: #E6F1EC;
+  --chip-amber-surface: #FAF0E3;
+  --chip-blue-surface: #E4EDF8;
+  --chip-oxblood-surface: #F6E8EA;
+  --alert-surface: #F9ECEE;
+  --focus-ring: var(--blue-700);
+
+  /* --- Radii (UI spec 4.4: small radii, document-oriented feel) --------- */
+  --radius-control: 5px;  /* Buttons, fields, nav rows */
+  --radius-card: 6px;     /* Panels and cards */
+  --radius-card-lg: 7px;  /* Larger surfaces */
+  --radius-pill: 999px;
+
+  /* --- Borders ---------------------------------------------------------- */
+  --border-hairline: 1px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* --- Control sizing (UI spec 4.3: 39-43 px) --------------------------- */
+  --control-height: 40px;
+  --control-height-lg: 42px;
+  --avatar-size: 34px;
+  --icon-size: 16px;
+
+  /* --- Type families (UI spec 4.2) -------------------------------------- */
+  --font-serif: "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* --- Type scale ------------------------------------------------------- */
+  --text-10: 10px;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-15: 15px;
+  --text-17: 17px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-46: 46px;
+
+  --leading-tight: 1.22;
+  --leading-snug: 1.4;
+  --leading-body: 1.6;
+
+  --tracking-wide: 0.1em;
+  --tracking-wider: 0.12em;
+  --tracking-brand: 0.06em;
+
+  /* --- Weights ---------------------------------------------------------- */
+  --weight-body: 400;
+  --weight-control: 500;
+  --weight-label: 600;
+  --weight-strong: 700;
+
+  /* --- Shell geometry (UI spec 3.2, 3.3, 3.4 and 7) --------------------- */
+  --sidebar-width: 250px;
+  --sidebar-width-tablet: 220px;
+  --topbar-height: 72px;
+  --page-padding-x: 31px;
+  --page-padding-x-tablet: 20px;
+  --nav-padding-y: 11px;
+  --nav-inset-x: var(--space-3);
+
+  /* --- Login composition (UI spec 6.1) ---------------------------------- */
+  --login-left-width: 51%;
+  --login-inset: 124px;
+  --login-inset-y: 96px;
+  --login-form-width: 400px;
+  --login-copy-width: 400px;
+
+  /* --- Elevation (UI spec 4.4: level 2 only) ---------------------------- */
+  --shadow-popover: 0 10px 30px rgba(17, 35, 63, 0.16);
+}

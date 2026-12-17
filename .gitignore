@@ -1,0 +1,22 @@
+# Secrets and local configuration
+.env
+
+# Database
+db.sqlite3
+db.sqlite3-journal
+
+# Uploaded media: student photographs and face patches never enter the repo
+media/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environment
+.venv/
+
+# Collected static files
+staticfiles/

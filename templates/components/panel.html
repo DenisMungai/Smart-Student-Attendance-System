@@ -1,0 +1,19 @@
+{% comment %}
+Bordered white surface (UI spec 4.4, level 1 -- border, no shadow).
+
+Context:
+  panel_title            optional serif heading
+  panel_action_label/url optional right-aligned link in the header
+  panel_content_template the template rendered inside the panel body
+{% endcomment %}
+<section class="panel">
+  {% if panel_title %}
+    <div class="panel__header">
+      <h2 class="panel__title">{{ panel_title }}</h2>
+      {% if panel_action_label and panel_action_url %}
+        <a class="panel__action" href="{{ panel_action_url }}">{{ panel_action_label }}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if panel_content_template %}{% include panel_content_template %}{% endif %}
+</section>

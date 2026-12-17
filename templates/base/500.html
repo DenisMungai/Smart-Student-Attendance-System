@@ -1,0 +1,22 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong &middot; Registry</title>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <main class="message-page" id="main-content">
+    <div class="message-card">
+      <span class="message-card__eyebrow">Server error</span>
+      <h1 class="message-card__title">Something went wrong</h1>
+      <p class="message-card__body">
+        The registry system could not complete that request. Nothing was saved.
+        Try again, and tell the registry administrator if it keeps happening.
+      </p>
+    </div>
+  </main>
+</body>
+</html>

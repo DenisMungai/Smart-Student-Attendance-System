@@ -1,0 +1,18 @@
+{% comment %}
+One labelled form control (UI spec 5.3, AGENTS.md section 14). Required fields
+carry an asterisk; errors render below the field in direct language.
+
+Context: field (a bound form field)
+{% endcomment %}
+<div class="field{% if field.errors %} field--invalid{% endif %}">
+  <label class="field__label" for="{{ field.id_for_label }}">
+    {{ field.label }}{% if field.field.required %}<span class="field__required" aria-hidden="true">*</span>{% endif %}
+  </label>
+  {{ field }}
+  {% if field.help_text %}<p class="field__help">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}
+    <ul class="field__errors">
+      {% for error in field.errors %}<li class="field__error">{{ error }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+</div>
