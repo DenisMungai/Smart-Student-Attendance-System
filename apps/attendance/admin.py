@@ -1,4 +1,4 @@
-"""Admin for attendance records and their audit trail.
+"""Admin for attendance records, their audit trail and issued warnings.
 
 The audit is registered read-only on purpose: an audit row that a person can
 edit records nothing. Manual test step 5 reads this list to confirm that one
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from django.contrib import admin
 
-from .models import AttendanceRecord, RegisterSaveAudit
+from .models import AttendanceRecord, AttendanceWarning, RegisterSaveAudit
 
 
 @admin.register(AttendanceRecord)
@@ -34,4 +34,32 @@ class RegisterSaveAuditAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None) -> bool:
+        return False
+
+
+@admin.register(AttendanceWarning)
+class AttendanceWarningAdmin(admin.ModelAdmin):
+    """Warnings are read-and-close here, never created.
+
+    Adding is refused on purpose: a warning is a decision somebody took on the
+    warnings screen, where the confirmation states the student and the
+    consequence and the snapshot rate is captured. A row typed in here would
+    carry neither.
+    """
+
+    list_display = ["issued_at", "student", "stage", "status", "attendance_rate_at_issue"]
+    list_filter = ["stage", "status", "issued_by"]
+    search_fields = ["student__student_id", "student__full_name", "issued_by__full_name"]
+    list_select_related = ["student", "issued_by", "course"]
+    date_hierarchy = "issued_at"
+    readonly_fields = [
+        "student",
+        "course",
+        "stage",
+        "attendance_rate_at_issue",
+        "issued_by",
+        "issued_at",
+    ]
+
+    def has_add_permission(self, request) -> bool:
         return False

@@ -1,0 +1,29 @@
+{% comment %}
+One row per student the screen has something to say about. Every value is
+decided before the template sees it: the rate and its chip come from
+`attendance_stats`, the stage is the student's most recent open warning (or
+Monitor when none is open), and the action is the row's own.
+{% endcomment %}
+{% load ui_tags format_tags %}
+{% for row in rows %}
+  <tr>
+    <th scope="row" class="data-table__strong">
+      {% include "components/person_cell.html" with person_initials=row.student.full_name|initials person_name=row.student.full_name person_url=row.student.get_absolute_url person_meta=row.student.student_id %}
+    </th>
+    <td>{{ row.student.programme.name }}</td>
+    <td>
+      {% include "components/status_chip.html" with chip_key=row.chip chip_label=row.rate_display %}
+    </td>
+    <td>{% if row.last_present %}{{ row.last_present|academic_date }}{% else %}Never recorded{% endif %}</td>
+    <td>
+      {% include "components/status_chip.html" with chip_key=row.stage_chip chip_label=row.stage_label %}
+    </td>
+    <td>
+      {% if row.is_monitor and not can_issue %}
+        <span class="data-table__meta">Issued by registry</span>
+      {% else %}
+        <a class="btn btn--secondary btn--row" href="{{ row.action_url }}">{{ row.action_label }}</a>
+      {% endif %}
+    </td>
+  </tr>
+{% endfor %}

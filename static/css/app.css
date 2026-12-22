@@ -1976,6 +1976,344 @@ summary:focus-visible,
 }
 
 /* ===================================================================== */
+/* Analysis and warnings (dashboard.png, analytics.png, warnings.png)      */
+/* ===================================================================== */
+
+/* Build-order step 7 adds five positions the project had no instance of:
+   the KPI card, the quick-action tile, the column chart, the donut and the
+   two-column insight grid. Each is built from the existing tokens and
+   components (design doc decision 11); no literal colour or spacing appears
+   below. */
+
+/* --- KPI cards -------------------------------------------------------- */
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+
+/* The modifier, not a second component: the profile detail grid passes no
+   variant and keeps its compact 13 px appearance exactly as it was. */
+.metric-card--kpi {
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-card-lg);
+}
+
+.metric-card--kpi .metric-card__label {
+  font-size: var(--text-11);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink-900);
+}
+
+.metric-card--kpi .metric-card__value {
+  font-family: var(--font-serif);
+  font-size: var(--text-30);
+  font-weight: var(--weight-body);
+  line-height: var(--leading-tight);
+  color: var(--navy-900);
+}
+
+.metric-card--kpi .metric-card__meta {
+  font-size: var(--text-11);
+  font-weight: var(--weight-control);
+}
+
+.metric-card--kpi .metric-card__meta--good { color: var(--green-700); }
+.metric-card--kpi .metric-card__meta--monitor { color: var(--amber-700); }
+.metric-card--kpi .metric-card__meta--warning { color: var(--oxblood-600); }
+.metric-card--kpi .metric-card__meta--blue { color: var(--blue-700); }
+
+/* --- Quick actions ---------------------------------------------------- */
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-5);
+  margin: 0;
+  list-style: none;
+}
+
+.quick-action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4);
+  background: var(--chip-blue-surface);
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-card);
+  text-decoration: none;
+}
+
+.quick-action:hover {
+  border-color: var(--blue-700);
+}
+
+.quick-action__label {
+  font-size: var(--text-12);
+  font-weight: var(--weight-strong);
+  color: var(--blue-700);
+}
+
+.quick-action__description {
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+/* --- The two-column lower grid ---------------------------------------- */
+
+.overview-grid,
+.analysis-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, var(--insight-main-width))
+    minmax(0, var(--insight-aside-width));
+  gap: var(--space-5);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+.overview-grid > .panel + .panel,
+.analysis-grid > .panel + .panel {
+  margin-top: 0;
+}
+
+/* --- Column chart (UI spec 6.2: every bar labelled with value and time) */
+
+.column-chart {
+  margin: 0;
+  padding: var(--space-5);
+}
+
+.column-chart__summary {
+  font-size: var(--text-11);
+  line-height: var(--leading-body);
+  color: var(--muted-600);
+}
+
+.column-chart__plot {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+  padding: 0;
+  margin: var(--space-5) 0 0;
+  list-style: none;
+  border-bottom: var(--border-hairline) solid var(--line-200);
+}
+
+.column-chart__column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.column-chart__well {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  height: var(--chart-height);
+}
+
+.column-chart__value {
+  font-size: var(--text-11);
+  font-weight: var(--weight-strong);
+  color: var(--ink-900);
+  text-align: center;
+}
+
+.column-chart__bar {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+
+.column-chart__bar--current { background: var(--oxblood-600); }
+.column-chart__bar--completed { background: var(--chip-blue-surface); }
+
+.column-chart__label {
+  padding-top: var(--space-2);
+  font-size: var(--text-11);
+  color: var(--muted-600);
+  text-align: center;
+}
+
+.column-chart__legend {
+  display: flex;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+.column-chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.column-chart__swatch {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+}
+
+.column-chart__swatch--current { background: var(--oxblood-600); }
+.column-chart__swatch--completed { background: var(--chip-blue-surface); }
+
+/* --- Attendance by course --------------------------------------------- */
+
+.analysis-meters {
+  padding: var(--space-5);
+}
+
+.analysis-meters__comparison {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+.semester-compare {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.semester-compare__label {
+  font-size: var(--text-11);
+  font-weight: var(--weight-label);
+  color: var(--muted-600);
+}
+
+.semester-compare__select {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+/* --- Participation health donut --------------------------------------- */
+
+.donut {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--donut-size);
+  height: var(--donut-size);
+  margin: var(--space-6) auto var(--space-4);
+}
+
+.donut__svg {
+  width: 100%;
+  height: 100%;
+}
+
+.donut__track,
+.donut__arc {
+  fill: none;
+  stroke-width: var(--donut-stroke);
+}
+
+.donut__track {
+  stroke: var(--line-200);
+}
+
+.donut__arc {
+  stroke: var(--green-700);
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+
+.donut__centre {
+  position: absolute;
+  font-family: var(--font-serif);
+  font-size: var(--text-26);
+  color: var(--navy-900);
+}
+
+.donut__caption {
+  font-size: var(--text-11);
+  color: var(--muted-600);
+  text-align: center;
+}
+
+.donut__legend {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+  font-size: var(--text-11);
+  color: var(--ink-900);
+}
+
+.donut__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.donut__swatch {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+}
+
+.donut__swatch--good { background: var(--green-700); }
+.donut__swatch--support { background: var(--line-200); }
+
+.donut__action {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  text-align: center;
+}
+
+/* --- Warnings table --------------------------------------------------- */
+
+.data-table__meta {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-11);
+  font-weight: var(--weight-body);
+  color: var(--muted-600);
+}
+
+/* A row action sits inside a 12 px cell, so it is shorter than a page-level
+   control while keeping the secondary button's colours and border. */
+.btn--row {
+  min-height: var(--space-8);
+  padding: 0 var(--space-3);
+}
+
+.confirm__list {
+  margin-top: var(--space-5);
+  padding: 0;
+  list-style: none;
+  border-top: var(--border-hairline) solid var(--line-200);
+}
+
+.confirm__list-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  font-size: var(--text-12);
+  border-bottom: var(--border-hairline) solid var(--line-200);
+}
+
+.confirm__list-meta {
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+/* ===================================================================== */
 /* Responsive additions (UI spec 7)                                       */
 /* ===================================================================== */
 
@@ -1986,6 +2324,17 @@ summary:focus-visible,
 
   .detail-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* UI spec 7: metric cards become 2x2 and the lower panels stack. */
+  .kpi-grid,
+  .quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-grid,
+  .analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* UI spec 7 names this case explicitly: the session list stays visible
@@ -2007,8 +2356,25 @@ summary:focus-visible,
   }
 
   .form-grid,
-  .detail-grid {
+  .detail-grid,
+  .kpi-grid,
+  .quick-actions {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The chart scrolls rather than crushing six labelled columns into a
+     phone's width; every bar keeps its value and its time. */
+  .column-chart__plot {
+    gap: var(--space-4);
+    overflow-x: auto;
+  }
+
+  .column-chart__column {
+    flex: 0 0 var(--avatar-size);
+  }
+
+  .semester-compare {
+    flex-wrap: wrap;
   }
 
   .meter {

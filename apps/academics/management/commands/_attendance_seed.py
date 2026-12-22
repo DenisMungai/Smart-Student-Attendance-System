@@ -12,10 +12,11 @@ a second time here.
 
 Two shapes the demo needs on a fresh database:
 
-* **Someone below the at-risk threshold.** Build-order step 7 warns about
-  at-risk students; with a uniformly healthy intake it would have nothing to
-  warn about and the screen could not be reviewed. One student per roster is
-  given a struggling profile, so the threshold is genuinely crossed by real
+* **A handful of students below the at-risk threshold.** Build-order step 7
+  warns about at-risk students; with a uniformly healthy intake it would have
+  nothing to warn about and the screen could not be reviewed. A small share of
+  the intake carries a weak pattern on every course they take, and the first
+  name on each roster struggles, so the threshold is genuinely crossed by real
   rows rather than by a fabricated percentage.
 * **A register save with an audit row behind it.** The audit screen would
   otherwise be empty on a fresh database, and "empty" is indistinguishable
@@ -59,9 +60,19 @@ class Profile:
 RELIABLE = Profile("reliable", present=0.92, late=0.04, excused=0.02)
 STEADY = Profile("steady", present=0.80, late=0.10, excused=0.04)
 PATCHY = Profile("patchy", present=0.62, late=0.14, excused=0.06)
+#: Lands just under the default 75 % threshold but above the second stage, so
+#: the warnings screen shows a first-warning case as well as a final one.
+SLIPPING = Profile("slipping", present=0.58, late=0.10, excused=0.04)
 STRUGGLING = Profile("struggling", present=0.38, late=0.10, excused=0.04)
 
 PROFILES: tuple[Profile, ...] = (RELIABLE, RELIABLE, STEADY, STEADY, PATCHY)
+
+#: Share of the intake that carries the same weak pattern on *every* course
+#: they take. Without it a student who struggles on one course is rescued by
+#: the others and nobody crosses the threshold, which would leave build-order
+#: step 7's warnings screen with nothing real to say.
+SLIPPING_SHARE = 0.12
+STRUGGLING_SHARE = 0.08
 
 #: Minutes before the bell a punctual student arrives, at the earliest.
 EARLY_MINUTES = 6
@@ -69,14 +80,33 @@ EARLY_MINUTES = 6
 LATE_SPREAD = 14
 
 
+def cohort_profile(student_id: str) -> Profile | None:
+    """The pattern a student carries on every course, when they carry one.
+
+    Drawn from the student id alone, so it does not change course by course:
+    a student who is in trouble is in trouble everywhere, which is what makes
+    them cross the threshold once their courses are averaged together.
+    """
+    chooser = random.Random(f"{ATTENDANCE_SEED}-cohort-{student_id}")
+    roll = chooser.random()
+    if roll < STRUGGLING_SHARE:
+        return STRUGGLING
+    if roll < STRUGGLING_SHARE + SLIPPING_SHARE:
+        return SLIPPING
+    return None
+
+
 def profile_for(course_code: str, student_id: str, index: int) -> Profile:
     """One student's pattern on one course, the same on every machine.
 
-    The first name on each roster struggles, so every seeded course carries a
-    student the warnings screen can speak about.
+    The first name on each roster struggles whatever else is true, so every
+    seeded course carries a student the warnings screen can speak about.
     """
     if index == 0:
         return STRUGGLING
+    cohort = cohort_profile(student_id)
+    if cohort is not None:
+        return cohort
     chooser = random.Random(f"{ATTENDANCE_SEED}-profile-{course_code}-{student_id}")
     return chooser.choice(PROFILES)
 

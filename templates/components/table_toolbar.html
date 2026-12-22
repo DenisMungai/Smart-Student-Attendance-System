@@ -12,6 +12,9 @@ Context:
   toolbar_filters  list of {name, value, label, all_label, options}
 Optional:
   toolbar_export_url, toolbar_export_label
+  toolbar_action_url, toolbar_action_label  the same right-aligned slot, named
+                  for a screen whose action is not an export (the warnings
+                  screen's Bulk issue warning)
   toolbar_hidden  list of {name, value} carried through the GET, so a screen
                   that searches inside a selected record (the attendance
                   register's roster) does not lose the record on submit
@@ -50,9 +53,11 @@ Optional:
     <button type="submit" class="btn btn--secondary toolbar__apply">Apply filters</button>
   </form>
 
-  {% if toolbar_export_url %}
+  {% firstof toolbar_action_url toolbar_export_url as toolbar_right_url %}
+  {% firstof toolbar_action_label toolbar_export_label as toolbar_right_label %}
+  {% if toolbar_right_url %}
     <div class="toolbar__actions">
-      <a class="btn btn--secondary" href="{{ toolbar_export_url }}">{{ toolbar_export_label }}</a>
+      <a class="btn btn--secondary" href="{{ toolbar_right_url }}">{{ toolbar_right_label }}</a>
     </div>
   {% endif %}
 </div>

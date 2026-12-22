@@ -1,0 +1,92 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Overview dashboard — UI_Design/dashboard.png, UI spec 6.2.
+
+Four KPI cards, the quick-action panel, then a two-column lower grid: today's
+attendance trend beside the classes still to run. Every figure comes from the
+view; this template calculates nothing (AGENTS.md section 6).
+
+The seeded database is demo-sized, so the magnitudes will not match the
+screenshot's 1,284 and 42 (AGENTS.md section 9.8). Layout, tokens, components
+and spacing do.
+{% endcomment %}
+{% load ui_tags format_tags %}
+
+{% block page_header %}
+  {% include "components/page_header.html" with action_label="Export summary" action_url=export_url %}
+{% endblock %}
+
+{% block content %}
+  <div class="kpi-grid">
+    {% for card in screen.cards %}
+      {% include "components/metric_card.html" with metric_variant="kpi" metric_label=card.label metric_value=card.value metric_meta=card.meta metric_tone=card.tone %}
+    {% endfor %}
+  </div>
+
+  <section class="panel">
+    <div class="panel__header">
+      <h2 class="panel__title">Quick actions</h2>
+      <a class="panel__action" href="{{ register_url }}">Shortcuts for today &rarr;</a>
+    </div>
+    <ul class="quick-actions">
+      {% for action in screen.quick_actions %}
+        <li class="quick-actions__item">
+          <a class="quick-action" href="{{ action.url }}">
+            <span class="quick-action__label">{{ action.label }}</span>
+            <span class="quick-action__description">{{ action.description }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <div class="overview-grid">
+    <section class="panel overview-grid__chart">
+      <div class="panel__header">
+        <h2 class="panel__title">Today's attendance</h2>
+        <a class="panel__action" href="{{ register_url }}">View live register &rarr;</a>
+      </div>
+
+      {% if screen.bars %}
+        <figure class="column-chart" role="group" aria-label="Attendance rate by teaching period today">
+          <figcaption class="column-chart__summary">{{ screen.chart_summary }}</figcaption>
+          <ul class="column-chart__plot">
+            {% for bar in screen.bars %}
+              <li class="column-chart__column">
+                <span class="column-chart__well">
+                  <span class="column-chart__value">{{ bar.value_label }}</span>
+                  <span class="column-chart__bar column-chart__bar--{{ bar.tone }}"
+                        style="height: {{ bar.height|meter_width:100 }}" aria-hidden="true"></span>
+                </span>
+                <span class="column-chart__label">{{ bar.label }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="column-chart__legend">
+            <span class="column-chart__key">
+              <span class="column-chart__swatch column-chart__swatch--current" aria-hidden="true"></span>Current period
+            </span>
+            <span class="column-chart__key">
+              <span class="column-chart__swatch column-chart__swatch--completed" aria-hidden="true"></span>Completed periods
+            </span>
+          </p>
+        </figure>
+      {% else %}
+        {% include "components/empty_state.html" with empty_title="No class sessions today" empty_body="There is no teaching scheduled today, so there is no attendance trend to draw. The chart returns on the next teaching day." empty_action_label="Open the register" empty_action_url=register_url %}
+      {% endif %}
+    </section>
+
+    <section class="panel overview-grid__classes">
+      <div class="panel__header">
+        <h2 class="panel__title">Classes in progress</h2>
+        <a class="panel__action" href="{{ courses_url }}">See timetable &rarr;</a>
+      </div>
+
+      {% if screen.classes %}
+        {% include "components/data_table.html" with table_caption="Classes running or still to run today, with venue and attendance rate." table_head_template="overview/_classes_head.html" table_body_template="overview/_classes_rows.html" %}
+      {% else %}
+        {% include "components/empty_state.html" with empty_title="No classes left today" empty_body="Every session scheduled for today has finished, or none was scheduled. Tomorrow's timetable is on the courses screen." empty_action_label="See timetable" empty_action_url=courses_url %}
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
