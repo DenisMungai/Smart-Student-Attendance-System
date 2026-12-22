@@ -227,12 +227,27 @@ def test_csv_export_dates_are_iso_8601(student_factory, policy):
 
 @pytest.mark.django_db
 def test_the_directory_queryset_does_not_n_plus_one(
-    student_factory, django_assert_num_queries, policy
+    student_factory, django_assert_num_queries, policy, current_period
 ):
+    """The query count is the same for five students as for twenty.
+
+    Since build-order step 6 each row carries counted attendance, so the
+    count is no longer one; what matters is that it does not grow with the
+    number of rows (AGENTS.md section 18).
+    """
+
+    def render(expected: int) -> None:
+        queryset = directory.visible_students(own_scoped=False)
+        with django_assert_num_queries(expected):
+            rows = directory.build_rows(queryset, policy)
+            [(row.student.programme.name, row.student.department.name) for row in rows]
+
     for _ in range(5):
         student_factory()
+    # One for the students, one for the current semester, two for the batched
+    # attendance counts.
+    render(4)
 
-    queryset = directory.visible_students(own_scoped=False)
-    with django_assert_num_queries(1):
-        rows = directory.build_rows(queryset, policy)
-        [(row.student.programme.name, row.student.department.name) for row in rows]
+    for _ in range(15):
+        student_factory()
+    render(4)

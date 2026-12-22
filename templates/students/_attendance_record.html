@@ -1,0 +1,51 @@
+{% comment %}
+The student profile's Attendance record tab (UI_Design/studentProfile.png's
+second tab, which has no screenshot of its own).
+
+It introduces no new visual language (design doc decision 11): the shared
+panel, data table and status chip, and the rate chip the directory already
+uses. Every figure is counted from `AttendanceRecord` and run through
+`core.services.attendance_stats`; nothing is recomputed here.
+
+Dates render `DD Month YYYY` and times 24-hour, through the same filters
+every other screen uses (AGENTS.md section 10.7).
+{% endcomment %}
+{% load format_tags %}
+<section class="panel">
+  <div class="panel__header">
+    <h2 class="panel__title">Attendance record</h2>
+    {% include "components/status_chip.html" with chip_key=standing.key chip_label=attendance_chip_label %}
+  </div>
+
+  {% if attendance_records %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Every class session this student has been marked for, newest first, with arrival and departure times.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Course</th>
+            <th scope="col">Arrival</th>
+            <th scope="col">Departure</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in attendance_records %}
+            <tr>
+              <th scope="row" class="data-table__strong">{{ row.record.session.session_date|academic_date }}</th>
+              <td>{{ row.record.session.course.code }} &middot; {{ row.record.session.course.title }}</td>
+              <td>{{ row.record.arrival_time|clock|default:"—" }}</td>
+              <td>{{ row.record.departure_time|clock|default:"—" }}</td>
+              <td>{% include "components/status_chip.html" with chip_key=row.chip.key chip_label=row.chip.label %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with empty_title="No attendance recorded yet" empty_body="Nothing has been marked for this student. A row appears here for every class session a lecturer saves them into, present or absent." %}
+  {% endif %}
+</section>
+
+{% include "students/_semester_summary.html" %}

@@ -1,0 +1,73 @@
+{% comment %}
+One row per enrolled student (UI_Design/attendance.png).
+
+Every control in the row names its student, so none is announced as a bare
+checkbox, a bare time field or a bare chip (AGENTS.md section 16):
+
+* the checkbox's label reads "Mark Joyce Muthoni present";
+* each time input's label reads "Arrival time for Joyce Muthoni";
+* the status control is a `<details>` summary whose accessible name states
+  the current status and that it can be changed. `<summary>` is operable by
+  keyboard with no JavaScript at all, which is what decision 12's acceptance
+  criterion asks for; `.row-menu` set the same precedent.
+
+The student name is a link to the profile. The screenshot shows plain text,
+and the link is styled as that same text until it is hovered or focused --
+it is the only route from a roster row to the student's own record.
+{% endcomment %}
+{% for row in roster_rows %}
+  <tr data-roster-row>
+    <td class="roster-check" data-label="Mark present">
+      {{ row.form.student_id }}
+      <label class="roster-check__label" for="{{ row.form.present.id_for_label }}">
+        {{ row.form.present }}
+        <span class="visually-hidden">Mark {{ row.entry.student.full_name }} present</span>
+      </label>
+    </td>
+
+    <th scope="row" class="data-table__person">
+      <span class="person__text">
+        <a class="person__name" href="{{ row.entry.student.get_absolute_url }}">{{ row.entry.student.full_name }}</a>
+        <span class="person__meta">{{ row.entry.student.student_id }}</span>
+      </span>
+    </th>
+
+    <td class="roster-time__cell" data-label="Arrival">
+      <label class="visually-hidden" for="{{ row.form.arrival.id_for_label }}">
+        Arrival time for {{ row.entry.student.full_name }}
+      </label>
+      {{ row.form.arrival }}
+      {% if row.form.arrival.errors %}
+        <span class="field__error">{{ row.form.arrival.errors.0 }}</span>
+      {% endif %}
+    </td>
+
+    <td class="roster-time__cell" data-label="Departure">
+      <label class="visually-hidden" for="{{ row.form.departure.id_for_label }}">
+        Departure time for {{ row.entry.student.full_name }}
+      </label>
+      {{ row.form.departure }}
+      {% if row.form.departure.errors %}
+        <span class="field__error">{{ row.form.departure.errors.0 }}</span>
+      {% endif %}
+    </td>
+
+    <td data-label="Status">
+      <details class="status-menu">
+        <summary class="status-menu__trigger chip chip--{{ row.entry.chip.key }}"
+                 data-status-trigger
+                 aria-label="Status for {{ row.entry.student.full_name }}: {{ row.entry.chip.label }}. Change status.">
+          {{ row.entry.chip.label }}
+        </summary>
+        <fieldset class="status-menu__panel">
+          <legend class="visually-hidden">Attendance status for {{ row.entry.student.full_name }}</legend>
+          {% for choice in row.form.status %}
+            <label class="status-menu__option" for="{{ choice.id_for_label }}">
+              {{ choice.tag }}<span>{{ choice.choice_label }}</span>
+            </label>
+          {% endfor %}
+        </fieldset>
+      </details>
+    </td>
+  </tr>
+{% endfor %}

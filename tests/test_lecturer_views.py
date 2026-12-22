@@ -276,11 +276,13 @@ def test_the_profile_shows_the_summary_card_and_detail_grid(client, admin_staff,
 
 
 @pytest.mark.django_db
-def test_the_profile_does_not_offer_a_dead_audit_button(client, admin_staff, lecturer):
-    """RegisterSaveAudit arrives at step 6 (AGENTS.md section 9.8)."""
+def test_the_profile_offers_the_audit_history(client, admin_staff, lecturer):
+    """Held over until RegisterSaveAudit existed; step 6 delivered it."""
     client.force_login(admin_staff)
     body = client.get(url_for("lecturer_profile", lecturer)).content.decode()
-    assert "View audit history" not in body
+
+    assert "View audit history" in body
+    assert reverse("register_audit", args=[lecturer.staff_id]) in body
 
 
 @pytest.mark.django_db

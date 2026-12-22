@@ -205,3 +205,105 @@ def test_the_intake_is_the_same_on_every_machine(db):
     first = [student.student_id for student in student_intake()]
     second = [student.student_id for student in student_intake()]
     assert first == second
+
+
+# --- The attendance history (build-order step 6) ----------------------------
+
+
+@pytest.mark.django_db
+def test_every_elapsed_session_has_a_register_behind_it(seeded):
+    """Every rate, chip and meter in the app needs rows behind it."""
+    from django.utils import timezone
+
+    from apps.academics.models import ClassSession
+    from apps.attendance.models import AttendanceRecord
+
+    elapsed = ClassSession.objects.filter(session_date__lte=timezone.localdate())
+    marked = set(AttendanceRecord.objects.values_list("session_id", flat=True).distinct())
+
+    assert elapsed.exists()
+    assert {session.pk for session in elapsed} == marked
+
+
+@pytest.mark.django_db
+def test_no_future_session_is_marked(seeded):
+    from django.utils import timezone
+
+    from apps.attendance.models import AttendanceRecord
+
+    assert not AttendanceRecord.objects.filter(
+        session__session_date__gt=timezone.localdate()
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_all_four_statuses_are_reachable_on_a_fresh_database(seeded):
+    from apps.attendance.models import AttendanceRecord
+
+    stored = set(AttendanceRecord.objects.values_list("status", flat=True).distinct())
+
+    assert stored == {"PRESENT", "LATE", "ABSENT", "EXCUSED"}
+
+
+@pytest.mark.django_db
+def test_a_stored_late_arrival_agrees_with_the_policy(seeded):
+    """The seed never contradicts `derive_status` about its own rows."""
+    from apps.attendance.models import AttendanceRecord
+    from apps.policy.models import SystemPolicy
+    from core.services.register import derive_status
+
+    policy = SystemPolicy.load()
+    for record in AttendanceRecord.objects.select_related("session").exclude(arrival_time=None)[
+        :200
+    ]:
+        assert record.status == derive_status(record.arrival_time, record.session, policy)
+
+
+@pytest.mark.django_db
+def test_someone_lands_below_the_at_risk_threshold(seeded):
+    """Build-order step 7 must have something real to warn about."""
+    from apps.policy.models import SystemPolicy
+    from apps.students.models import Student
+    from core.services.academic_calendar import current_semester as semester_now
+    from core.services.attendance_history import summaries_for
+
+    policy = SystemPolicy.load()
+    summaries = summaries_for(Student.objects.all(), semester_now())
+    rates = [counts.percentage for counts in summaries.values() if counts.percentage is not None]
+
+    assert rates
+    assert any(rate < policy.at_risk_threshold for rate in rates)
+
+
+@pytest.mark.django_db
+def test_the_audit_screen_is_not_empty_on_a_fresh_database(seeded):
+    from apps.attendance.models import RegisterSaveAudit
+
+    audit = RegisterSaveAudit.objects.first()
+
+    assert audit is not None
+    assert audit.rows_changed > 0
+    assert audit.change_detail
+
+
+@pytest.mark.django_db
+def test_seeding_twice_adds_no_attendance(db):
+    from apps.attendance.models import AttendanceRecord, RegisterSaveAudit
+
+    seed()
+    before = (AttendanceRecord.objects.count(), RegisterSaveAudit.objects.count())
+    seed()
+
+    assert (AttendanceRecord.objects.count(), RegisterSaveAudit.objects.count()) == before
+
+
+@pytest.mark.django_db
+def test_the_attendance_history_is_the_same_on_every_machine(db):
+    """Deterministic: a seeded Random, so a failure is reproducible."""
+    from apps.academics.management.commands._attendance_seed import profile_for
+
+    first = [profile_for("CSC 214", f"STU-2026-{n:04d}", n) for n in range(1, 20)]
+    second = [profile_for("CSC 214", f"STU-2026-{n:04d}", n) for n in range(1, 20)]
+
+    assert first == second
+    assert len({profile.name for profile in first}) > 1

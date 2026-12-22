@@ -114,7 +114,8 @@ def test_the_directory_lists_active_students_with_their_standing(
     assert "Joyce Muthoni" in content
     assert "STU-2023-0148" in content
     assert "Not yet recorded" in content
-    # Decision 2: no percentage is invented before step 6.
+    # Decision 9: a student with no elapsed sessions gets an em dash, never
+    # an invented percentage.
     assert "—" in content
     assert "%" not in content.split("</table>")[0].split("<tbody>")[1]
 
@@ -386,7 +387,9 @@ def test_all_three_profile_tabs_are_routable(client, signed_in, student):
     assert "Current semester summary" in details
 
     attendance = client.get(url, {"tab": "attendance"}).content.decode()
-    assert "build-order step 6" in attendance
+    assert "Attendance record" in attendance
+    # The step-6 placeholder is gone; the tab now renders the real record.
+    assert "build-order step 6" not in attendance
 
     consent = client.get(url, {"tab": "consent"}).content.decode()
     assert "build-order step 9" in consent

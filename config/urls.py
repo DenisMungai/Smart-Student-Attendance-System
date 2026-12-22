@@ -19,7 +19,7 @@ urlpatterns = [
     path("students/", include("apps.students.urls")),
     path("lecturers/", include("apps.accounts.lecturer_urls")),
     path("courses/", include("apps.academics.urls")),
-    path("attendance/", core_views.AttendanceView.as_view(), name="attendance"),
+    path("attendance/", include("apps.attendance.urls")),
     path("analysis/", core_views.AnalysisView.as_view(), name="analysis"),
     path("reports/", core_views.ReportsView.as_view(), name="reports"),
     path("face-verification/", core_views.FaceVerificationView.as_view(), name="faces"),

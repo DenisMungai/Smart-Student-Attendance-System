@@ -1,0 +1,44 @@
+{% comment %}
+The left panel: the chosen day's class sessions (UI_Design/attendance.png).
+
+Each card is a link carrying `?session=`, so selection is a real URL, works
+with no JavaScript and is reachable by keyboard. The selected card is marked
+`aria-current="true"` as well as with the oxblood inset edge, because colour
+is never the only signal (AGENTS.md section 16).
+
+The date control is not in the screenshot. It is here because design doc
+decision 12 contemplates backfilling a past session, which is otherwise
+unreachable; it uses the inline-form pattern the course panels already set.
+{% endcomment %}
+<section class="panel register__sessions">
+  <div class="panel__header">
+    <h2 class="panel__title">{{ session_list_title }}</h2>
+    {% include "components/status_chip.html" with chip_key=session_chip.key chip_label=session_chip.label %}
+  </div>
+
+  {% if session_cards %}
+    <ul class="session-list">
+      {% for session in session_cards %}
+        <li>
+          <a class="session-card{% if selected.pk == session.pk %} session-card--selected{% endif %}"
+             href="?session={{ session.pk }}"
+             {% if selected.pk == session.pk %}aria-current="true"{% endif %}>
+            <span class="session-card__title">{{ session.course.code }} &middot; {{ session.course.title }}</span>
+            <span class="session-card__meta">{{ session.venue }} &middot; {{ session.enrolled }} student{{ session.enrolled|pluralize }} &middot; {{ session.time_display }}</span>
+            {% if selected.pk == session.pk %}<span class="visually-hidden">Selected session</span>{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% include "components/empty_state.html" with empty_title="No classes scheduled today" empty_body="Nothing is timetabled for this day. Pick another date below, or open the timetable to schedule a class." empty_action_label="Open the timetable" empty_action_url=timetable_url %}
+  {% endif %}
+
+  <form class="panel__body inline-form register__date" method="get" action="{% url 'attendance' %}">
+    <div class="field">
+      <label class="field__label" for="register-date">Show another day</label>
+      <input class="field__input" type="date" id="register-date" name="date" value="{{ date_value }}">
+    </div>
+    <button type="submit" class="btn btn--secondary">Show day</button>
+  </form>
+</section>

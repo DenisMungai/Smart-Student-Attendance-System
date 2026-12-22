@@ -72,6 +72,8 @@ arrive at build-order step 7, and a dead button is worse than an absent one
       {% if active_tab == "details" %}
         {% include "students/_detail_grid.html" %}
         {% include "students/_semester_summary.html" %}
+      {% elif active_tab == "attendance" %}
+        {% include "students/_attendance_record.html" %}
       {% else %}
         <section class="panel">
           {% include "components/empty_state.html" with empty_title=tab_empty.0 empty_body=tab_empty.1 %}

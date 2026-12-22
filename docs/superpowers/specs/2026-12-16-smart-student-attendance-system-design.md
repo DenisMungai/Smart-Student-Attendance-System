@@ -216,6 +216,15 @@ Django apps, each owning its entities:
 - **`RegisterSaveAudit`** — `session` FK, `saved_by` FK, `saved_at`,
   `rows_changed` (int), `change_detail` (JSON). Spec §6.8: the save must
   preserve an audit trail of staff member, timestamp and changed rows.
+
+  *Recorded at build (step 6).* `change_detail` is a list of
+  `{student_id, student, field, from, to}`, one entry per changed value, with
+  `field` one of `status`, `arrival`, `departure`; `rows_changed` counts
+  students, not entries. The list is capped at 200 entries so one save over a
+  very large roster cannot write a blob nobody reads — the count stays exact.
+  A save that changed nothing writes **no** audit row: AGENTS.md §10.5 asks
+  for one row listing all changed rows, and with nothing changed there is
+  nothing to list. All FKs are `PROTECT`; attendance history is never deleted.
 - **`AttendanceWarning`** — `student` FK, `course` FK (nullable, for an
   overall warning), `stage` (`FIRST` | `SECOND` | `FINAL`),
   `attendance_rate_at_issue`, `issued_by` FK, `issued_at`, `next_action`,
@@ -339,6 +348,14 @@ These were not specified and are my calls. They are cheap to change.
       session window it stamps the current time; outside it (backfilling a past
       session) it stamps `session.start_time`, so a late save never marks a
       whole class Late.
+
+      *Recorded at build (step 6).* The stamped time is then read by
+      `derive_status`, so a student ticked three quarters of an hour into the
+      class is stored as **Late**, not Present. "Marks Present" and the derived
+      late of AGENTS.md §10.3 meet here, and deriving wins: storing `Present`
+      against a 10:45 arrival would make the record contradict itself, and
+      Late would be unreachable through the screen's primary control. Staff can
+      still override to Present, and the override is audited.
     - The status chip is a **button** opening Present / Late / Absent /
       Excused. Keyboard reachable, which an acceptance criterion requires.
     - `arrival_time` and `departure_time` are editable inline.

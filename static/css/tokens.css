@@ -109,6 +109,13 @@
   --login-form-width: 400px;
   --login-copy-width: 400px;
 
+  /* --- Attendance register composition (UI spec 6.8) -------------------- */
+  /* Measured from UI_Design/attendance.png at 1440 px. Stated as a ratio
+   * rather than two fixed widths, so the workspace keeps its proportions
+   * across the desktop range. */
+  --register-sessions-width: 434fr;
+  --register-roster-width: 672fr;
+
   /* --- Elevation (UI spec 4.4: level 2 only) ---------------------------- */
   --shadow-popover: 0 10px 30px rgba(17, 35, 63, 0.16);
 }

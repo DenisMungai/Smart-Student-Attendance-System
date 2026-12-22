@@ -232,6 +232,11 @@ class LecturerProfileView(LecturerScreenMixin, DetailView):
                 "active_tab": tab,
                 "password_form": LecturerPasswordResetForm(lecturer=lecturer),
                 "edit_url": reverse("lecturer_edit", args=[lecturer.staff_id]),
+                # Offered only to a role the register's own matrix cell lets
+                # in, so the button never leads to a 403. The 403 is still
+                # the real guard -- hiding a link is presentation (section 11).
+                "can_view_audit": permissions.can_access(self.request.user, "attendance.register"),
+                "audit_url": reverse("register_audit", args=[lecturer.staff_id]),
             }
         )
         context.update(_assigned_courses_context(lecturer))

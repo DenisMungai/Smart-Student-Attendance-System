@@ -19,6 +19,10 @@ because the sessions genuinely are past, current and future.
 Scale is demo-sized on purpose (design doc decision 9). Named records match the
 screenshots exactly; headline magnitudes do not, and that is an accepted
 deviation, not a defect to fix by inventing rows.
+
+Build-order step 6 added the attendance history. Every rate, chip and meter in
+the application is counted from those rows, so a seeded database shows the
+real screens rather than a page of em dashes.
 """
 
 from __future__ import annotations
@@ -42,11 +46,13 @@ from apps.academics.models import (
     Programme,
     Semester,
 )
+from apps.attendance.models import AttendanceRecord, RegisterSaveAudit
 from apps.policy.models import SystemPolicy
 from apps.students.models import Student
 from core.services.academic_calendar import set_current_semester
 from core.services.session_planner import generate_sessions
 
+from ._attendance_seed import audit_for, elapsed_sessions, records_for_session
 from ._course_seed import COURSES, roster_for
 from ._student_seed import student_intake
 
@@ -207,6 +213,7 @@ class Command(BaseCommand):
         self._seed_staff(tally, departments, password)
         self._seed_students(tally, programmes)
         self._seed_courses(tally, semester)
+        self._seed_attendance(tally)
 
         set_current_semester(semester)
 
@@ -390,3 +397,47 @@ class Command(BaseCommand):
                 student=students[student_id],
             )
             tally.record("enrolments", created)
+
+    def _seed_attendance(self, tally: SeedTally) -> None:
+        """A term's attendance behind every rate, chip and meter (step 6).
+
+        Idempotent by session: a session that already has records is left
+        exactly as it is, so a second run neither duplicates a register nor
+        rewrites one a reviewer has edited by hand.
+
+        Each seeded register also writes the `RegisterSaveAudit` row its save
+        would have written, so the audit screen is not empty on a fresh
+        database.
+        """
+        policy = SystemPolicy.load()
+        today = timezone.localdate()
+        audits: list[RegisterSaveAudit] = []
+
+        for course in Course.objects.select_related("lecturer").filter(is_active=True):
+            roster = list(
+                Student.objects.filter(enrollments__course=course)
+                .distinct()
+                .order_by("full_name", "student_id")
+            )
+            if not roster:
+                continue
+
+            already = set(
+                AttendanceRecord.objects.filter(session__course=course)
+                .values_list("session_id", flat=True)
+                .distinct()
+            )
+
+            for session in elapsed_sessions(course, today):
+                if session.pk in already:
+                    tally.record("attendance", False)
+                    continue
+                records = records_for_session(session, roster, policy, course.lecturer)
+                AttendanceRecord.objects.bulk_create(records)
+                audits.append(audit_for(session, records, course.lecturer))
+                tally.record("attendance", True)
+
+        if audits:
+            RegisterSaveAudit.objects.bulk_create(audits)
+            for _ in audits:
+                tally.record("register saves", True)
