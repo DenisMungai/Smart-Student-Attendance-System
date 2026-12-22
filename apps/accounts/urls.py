@@ -1,3 +1,5 @@
+"""Authentication routes. The lecturer screens live in `lecturer_urls`."""
+
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 

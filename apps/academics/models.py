@@ -225,9 +225,12 @@ class Course(models.Model):
 
     @property
     def lecturer_display(self) -> str:
-        """`Dr. Elias Mwangi` -- title and full name, as courses.png shows it."""
-        lecturer = self.lecturer
-        return f"{lecturer.title} {lecturer.full_name}".strip()
+        """`Dr. Elias Mwangi`, as courses.png shows it.
+
+        Delegates to `StaffUser.display_name` so this column and the lecturer
+        directory cannot write the same person's name two ways.
+        """
+        return self.lecturer.display_name
 
 
 class ClassSession(models.Model):

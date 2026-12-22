@@ -6,8 +6,9 @@ the step that delivers it -- so no sidebar link 404s and the shell can be
 reviewed against `UI_Design/dashboard.png` before any screen exists.
 
 Each is replaced by its own app's view at the build-order step it names.
-Students went first, at step 3, and courses followed at step 5:
-`apps.students.views` and `apps.academics.views` own those routes now.
+Students went first, at step 3, courses followed at step 5 and lecturers at
+step 4: `apps.students.views`, `apps.academics.views` and
+`apps.accounts.lecturer_views` own those routes now.
 """
 
 from __future__ import annotations
@@ -68,16 +69,6 @@ class OverviewView(PlaceholderView):
     def get_eyebrow(self) -> str:
         today = timezone.localdate()
         return f"{today.strftime('%A')} \u00b7 {academic_date(today)}".upper()
-
-
-class LecturersView(PlaceholderView):
-    required_area = "lecturers.directory"
-    nav_key = "lecturers"
-    breadcrumb = "Lecturers"
-    eyebrow = "TEACHING STAFF"
-    title = "Lecturer management"
-    supporting = "Review teaching staff, their departments and the courses they are assigned."
-    build_step = "step 4"
 
 
 class AttendanceView(PlaceholderView):

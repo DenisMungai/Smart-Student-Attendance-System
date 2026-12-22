@@ -1,0 +1,48 @@
+{% comment %}
+The profile's assigned-courses table (UI_Design/lecturerProfile.png).
+
+The shared panel, data table and status chip -- the same shape as the course
+detail screen's session and enrolment panels. Schedule renders 24-hour through
+the model's own `schedule_display`, so it reads identically here and in the
+course directory (AGENTS.md section 10.7).
+{% endcomment %}
+<section class="panel">
+  <div class="panel__header">
+    <h2 class="panel__title">Assigned courses</h2>
+    {% include "components/status_chip.html" with chip_key="blue" chip_label=course_count_label %}
+  </div>
+
+  {% if course_rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Courses assigned to this lecturer, with the weekly schedule, enrolled student count and the state of the next class.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Course</th>
+            <th scope="col">Title</th>
+            <th scope="col">Schedule</th>
+            <th scope="col" class="data-table__num">Students</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for course, state in course_rows %}
+            <tr>
+              <th scope="row">
+                <a class="data-table__link" href="{{ course.get_absolute_url }}">{{ course.code }}</a>
+              </th>
+              <td>{{ course.title }}</td>
+              <td>{{ course.schedule_display }}</td>
+              <td class="data-table__num">{{ course.student_count }}</td>
+              <td>
+                {% include "components/status_chip.html" with chip_key=state.key chip_label=state.label %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with empty_title="No courses assigned yet" empty_body="This lecturer holds no course units. Assign one by editing the lecturer record, or from the course's own record on Courses & classes." %}
+  {% endif %}
+</section>

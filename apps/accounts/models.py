@@ -7,12 +7,31 @@ section 8).
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.urls import reverse
 
 from core.text import initials_for
 
 from .managers import StaffUserManager
+
+
+class AccountState(NamedTuple):
+    """A staff account's chip: key for CSS, label for people.
+
+    The directory column, the profile summary card and the profile detail grid
+    all read one property, so the three cannot drift apart.
+    """
+
+    key: str
+    label: str
+
+
+ACTIVE = AccountState("good", "Active")
+PENDING_RESET = AccountState("monitor", "Pending reset")
+INACTIVE = AccountState("warning", "Inactive")
 
 
 class StaffUser(AbstractUser):
@@ -44,6 +63,17 @@ class StaffUser(AbstractUser):
         blank=True,
         related_name="staff",
     )
+    # What backs the directory's amber "Pending reset" chip. An administrator
+    # sets the initial password and no email is sent (design doc decision 16),
+    # so the account is knowingly in a half-finished state until the lecturer
+    # has chosen their own password. Nothing else records that.
+    must_change_password = models.BooleanField(
+        "must change password",
+        default=False,
+        help_text=(
+            "Set when an administrator issues a password; cleared when the lecturer sets their own."
+        ),
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name", "staff_id"]
@@ -66,3 +96,28 @@ class StaffUser(AbstractUser):
     @property
     def role_label(self) -> str:
         return self.get_role_display()
+
+    @property
+    def display_name(self) -> str:
+        """`Dr. Elias Mwangi` -- title and full name, as lecturers.png reads it.
+
+        One property, so the lecturer directory, the lecturer profile and the
+        course directory's `Lecturer` column cannot write the name three ways.
+        """
+        return f"{self.title} {self.full_name}".strip()
+
+    def get_absolute_url(self) -> str:
+        return reverse("lecturer_profile", args=[self.staff_id])
+
+    @property
+    def account_state(self) -> AccountState:
+        """The account chip. Deactivation outranks a pending password.
+
+        A deactivated account cannot be signed into at all, so saying
+        "Pending reset" about it would describe a password nobody can use.
+        """
+        if not self.is_active:
+            return INACTIVE
+        if self.must_change_password:
+            return PENDING_RESET
+        return ACTIVE

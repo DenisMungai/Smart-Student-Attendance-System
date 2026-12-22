@@ -1,0 +1,48 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Lecturer directory -- UI_Design/lecturers.png, UI spec 6.6.
+
+One panel holding the toolbar above the table, exactly as students.png and
+courses.png arrange theirs. `+ Add lecturer` is offered only to a role holding
+`lecturers.manage`; the view enforces that too, because hiding a control is
+presentation and never protection (AGENTS.md section 11).
+{% endcomment %}
+{% load ui_tags %}
+
+{% block page_header %}
+  {% if can_manage %}
+    {% include "components/page_header.html" with action_label="+ Add lecturer" action_url=add_url %}
+  {% else %}
+    {% include "components/page_header.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    {% include "components/table_toolbar.html" %}
+
+    {% if rows %}
+      {% include "components/data_table.html" with table_caption="Lecturer accounts, with staff ID, department, assigned course count, contact address and account state." table_head_template="lecturers/_directory_head.html" table_body_template="lecturers/_directory_rows.html" %}
+
+      <p class="table-summary">
+        <span>Showing {{ page_obj|page_range_start }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} lecturer{{ page_obj.paginator.count|pluralize }} &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_previous or page_obj.has_next %}
+          <span class="table-summary__nav">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}{{ request.GET|query_without_page }}">Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{{ request.GET|query_without_page }}">Next</a>
+            {% endif %}
+          </span>
+        {% endif %}
+      </p>
+
+    {% elif is_filtered %}
+      {% include "components/empty_state.html" with empty_title="No lecturers match these filters" empty_body="No lecturer account matches the search and department you applied. Reset them to see every account again." empty_action_label="Reset filters" empty_action_url=reset_url %}
+
+    {% else %}
+      {% include "components/empty_state.html" with empty_title="No lecturer accounts yet" empty_body="The registry holds no accounts with the lecturer role. Add the first lecturer, or run the seed command to load the demo teaching staff." empty_action_label="Add lecturer" empty_action_url=add_url %}
+    {% endif %}
+  </section>
+{% endblock %}

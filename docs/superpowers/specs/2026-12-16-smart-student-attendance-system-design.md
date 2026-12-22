@@ -159,8 +159,15 @@ Django apps, each owning its entities:
 ### `accounts`
 - **`StaffUser`** (`AbstractUser`) — the brief's "lecturer account details" and
   the spec's "Staff account". Fields: `staff_id` (unique), `full_name`, `email`
-  (login identifier), `phone`, `department` (FK), `role`
-  `role`, `title`, `is_active`, `last_login`.
+  (login identifier), `phone`, `department` (FK), `role`, `title`, `is_active`,
+  `must_change_password`, `last_login`.
+
+  `must_change_password` is set when an administrator issues an initial or
+  replacement password (decision 16) and cleared when the lecturer chooses
+  their own. It is what backs the amber **Pending reset** chip in
+  `lecturers.png`; `is_active=False` outranks it, and the three states
+  (Active / Pending reset / Inactive) are decided once, in
+  `StaffUser.account_state`.
 
   **Four roles**, matching the user types the UI spec names throughout:
   `ADMIN` (Registry Administrator), `FACULTY_COORDINATOR`,

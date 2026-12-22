@@ -1,0 +1,75 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Lecturer profile -- UI_Design/lecturerProfile.png, UI spec 6.7.
+
+Mirrors templates/students/profile.html exactly: a navy summary card and an
+actions panel on the left, the tab strip and the record on the right. UI spec
+6.7 states the lecturer profile reuses the student profile layout, and it
+does -- the same `.profile`, `.summary-card`, `.tabs` and `.detail-grid`.
+
+The screenshot's Details tab shows the detail grid *and* the assigned-courses
+panel, so that is what Details renders; the Assigned courses tab shows the
+panel on its own. Both are real URLs.
+
+"View audit history" is not offered: `RegisterSaveAudit` arrives with the
+attendance register at build-order step 6, and a dead button is worse than an
+absent one -- the same call students/profile.html made for "Issue attendance
+notice" (AGENTS.md section 9.8).
+{% endcomment %}
+
+{% block page_header %}
+  {% if can_manage %}
+    {% include "components/page_header.html" with action_label="Edit profile" action_url=edit_url %}
+  {% else %}
+    {% include "components/page_header.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="profile">
+    <div class="profile__aside">
+      <section class="summary-card">
+        <span class="summary-card__avatar" aria-hidden="true">{{ lecturer.initials }}</span>
+        <h2 class="summary-card__name">{{ lecturer.display_name }}</h2>
+        <p class="summary-card__id">{{ lecturer.staff_id }}</p>
+        <p class="summary-card__placement">{{ lecturer.department.name|default:"No department" }}</p>
+        {% include "components/status_chip.html" with chip_key=lecturer.account_state.key chip_label=lecturer.account_state.label %}
+      </section>
+
+      {% if can_manage %}
+        <section class="panel quick-actions">
+          <div class="panel__header">
+            <h2 class="panel__title">Account actions</h2>
+          </div>
+          <div class="panel__body quick-actions__list">
+            <a class="btn btn--secondary btn--block" href="?tab=account">Reset password</a>
+            {% if lecturer.is_active %}
+              <a class="btn btn--secondary btn--block" href="{% url 'lecturer_deactivate' lecturer.staff_id %}">Deactivate account</a>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <div class="profile__content">
+      <nav class="tabs" aria-label="Lecturer record sections">
+        {% for key, label in tabs %}
+          <a class="tabs__tab{% if key == active_tab %} tabs__tab--active{% endif %}"
+             href="?tab={{ key }}"
+             {% if key == active_tab %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+
+      {% if active_tab == "details" %}
+        {% include "lecturers/_detail_grid.html" %}
+        {% include "lecturers/_assigned_courses.html" %}
+
+      {% elif active_tab == "courses" %}
+        {% include "lecturers/_assigned_courses.html" %}
+
+      {% else %}
+        {% include "lecturers/_account.html" %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
