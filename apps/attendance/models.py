@@ -15,8 +15,11 @@ Three rules shape this module:
 * **Exactly four statuses.** Never a fifth, never a synonym, in UI or in code
   (AGENTS.md section 10.1). `Status` below is the whole vocabulary.
 
-`AttendanceWarning` is deliberately absent: it is build-order step 7, and a
-model with no screen behind it is a model nobody can check.
+`AttendanceWarning` arrives with the warnings screen at build-order step 7.
+It records a decision a member of staff took about a named person, so it is
+never written by a sweep job: the screen derives *candidates* from
+`AttendanceRecord` and policy on every request, and a row appears here only
+when somebody with `warnings.issue` acts.
 """
 
 from __future__ import annotations
@@ -130,3 +133,88 @@ class RegisterSaveAudit(models.Model):
     def students_changed(self) -> int:
         """Distinct students named in the detail, for the audit screen."""
         return len({entry.get("student_id") for entry in self.change_detail})
+
+
+class AttendanceWarning(models.Model):
+    """A warning a member of staff issued to a student. Brief E, design doc §8.
+
+    Three rules shape this model:
+
+    * **It records a human decision, never a derived state.** Nothing creates
+      a row automatically. The warnings screen derives candidates from
+      `AttendanceRecord` and `SystemPolicy` on every request; a row exists
+      here only because somebody with `warnings.issue` chose to issue it.
+    * **`attendance_rate_at_issue` is a snapshot.** It is captured from
+      `core.services.attendance_stats` at the moment of issue and never
+      recomputed. A warning is a record of what was true when it was issued;
+      later attendance must not rewrite history, so the live Attendance column
+      on the screen will legitimately differ from it.
+    * **Deletion is `PROTECT` throughout**, exactly as `AttendanceRecord` is.
+      Warning history is never deleted.
+    """
+
+    class Stage(models.TextChoices):
+        # The three stage names `SystemPolicy.warning_stages` validates. Only
+        # their thresholds are policy; the names themselves are fixed.
+        FIRST = "FIRST", "First warning"
+        SECOND = "SECOND", "Second warning"
+        FINAL = "FINAL", "Final warning"
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        ACKNOWLEDGED = "ACKNOWLEDGED", "Acknowledged"
+        RESOLVED = "RESOLVED", "Resolved"
+
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.PROTECT,
+        related_name="attendance_warnings",
+    )
+    # Nullable because an overall warning is about a student's participation
+    # across every course they take, not about one unit.
+    course = models.ForeignKey(
+        "academics.Course",
+        on_delete=models.PROTECT,
+        related_name="attendance_warnings",
+        null=True,
+        blank=True,
+    )
+    stage = models.CharField(max_length=16, choices=Stage.choices)
+    attendance_rate_at_issue = models.FloatField(
+        help_text="The student's attendance percentage when the warning was issued.",
+    )
+    # Never read from the form: taken from `request.user`, so a posted staff
+    # id cannot claim someone else's name (AGENTS.md section 17).
+    issued_by = models.ForeignKey(
+        "accounts.StaffUser",
+        on_delete=models.PROTECT,
+        related_name="warnings_issued",
+    )
+    issued_at = models.DateTimeField(auto_now_add=True)
+    next_action = models.CharField(max_length=240, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
+
+    class Meta:
+        # `-pk` breaks the tie, as the audit trail does: two warnings issued
+        # inside one clock tick must still list newest first.
+        ordering = ["-issued_at", "-pk"]
+        indexes = [
+            # The warnings list filters on exactly these two columns: the open
+            # rows for a student, and the rows at a given stage.
+            models.Index(fields=["status", "stage"], name="warning_status_stage_idx"),
+            models.Index(fields=["student", "status"], name="warning_student_status_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return (
+            f"{self.student.student_id} · {self.get_stage_display()} ({self.get_status_display()})"
+        )
+
+    @property
+    def is_open(self) -> bool:
+        return self.status == self.Status.OPEN
+
+    @property
+    def rate_display(self) -> str:
+        """The snapshot as the screens render a percentage: `62%`."""
+        return f"{round(self.attendance_rate_at_issue)}%"

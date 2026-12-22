@@ -16,11 +16,16 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="overview", permanent=False)),
     path("", include("apps.accounts.urls")),
     path("overview/", core_views.OverviewView.as_view(), name="overview"),
+    path("overview/export/", core_views.OverviewExportView.as_view(), name="overview_export"),
     path("students/", include("apps.students.urls")),
     path("lecturers/", include("apps.accounts.lecturer_urls")),
     path("courses/", include("apps.academics.urls")),
     path("attendance/", include("apps.attendance.urls")),
     path("analysis/", core_views.AnalysisView.as_view(), name="analysis"),
+    path("analysis/export/", core_views.AnalysisExportView.as_view(), name="analysis_export"),
+    # Warnings hangs off analysis because warnings.png shows Analysis active
+    # in the sidebar; the views live in apps.attendance with the model.
+    path("analysis/warnings/", include("apps.attendance.warning_urls")),
     path("reports/", core_views.ReportsView.as_view(), name="reports"),
     path("face-verification/", core_views.FaceVerificationView.as_view(), name="faces"),
     path("settings/", core_views.SettingsView.as_view(), name="settings"),

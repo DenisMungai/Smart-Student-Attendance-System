@@ -116,6 +116,17 @@
   --register-sessions-width: 434fr;
   --register-roster-width: 672fr;
 
+  /* --- Analysis composition (UI spec 6.2, 6.9, 6.11) -------------------- */
+  /* Measured from dashboard.png and analytics.png at 1440 px: the chart and
+   * meter panels take 656 px beside a 452 px aside. Stated as a ratio, like
+   * the register's workspace, so the proportion survives the desktop range. */
+  --insight-main-width: 656fr;
+  --insight-aside-width: 452fr;
+  --chart-height: 148px;      /* Plot area of the dashboard column chart */
+  --donut-size: 164px;        /* Participation-health donut */
+  --donut-stroke: 18px;       /* Its ring thickness */
+  --text-30: 30px;            /* The serif KPI value on the three step-7 screens */
+
   /* --- Elevation (UI spec 4.4: level 2 only) ---------------------------- */
   --shadow-popover: 0 10px 30px rgba(17, 35, 63, 0.16);
 }

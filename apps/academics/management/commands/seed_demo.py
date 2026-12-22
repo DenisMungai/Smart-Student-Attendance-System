@@ -46,9 +46,10 @@ from apps.academics.models import (
     Programme,
     Semester,
 )
-from apps.attendance.models import AttendanceRecord, RegisterSaveAudit
+from apps.attendance.models import AttendanceRecord, AttendanceWarning, RegisterSaveAudit
 from apps.policy.models import SystemPolicy
 from apps.students.models import Student
+from core.services import warnings as warning_service
 from core.services.academic_calendar import set_current_semester
 from core.services.session_planner import generate_sessions
 
@@ -85,6 +86,11 @@ ACADEMIC_YEAR = ("2026/27", date(2026, 9, 1), date(2027, 8, 31))
 SEMESTER_LABEL = "Semester I"
 WEEKS_ALREADY_TAUGHT = 10
 WEEKS_STILL_TO_TEACH = 6
+
+#: How many of the worst candidates get a seeded warning. Enough that the
+#: warnings screen shows issued stages, few enough that it also shows the
+#: amber Monitor rows nobody has acted on yet.
+SEEDED_WARNINGS = 4
 
 
 def semester_window(today: date) -> tuple[date, date]:
@@ -214,6 +220,7 @@ class Command(BaseCommand):
         self._seed_students(tally, programmes)
         self._seed_courses(tally, semester)
         self._seed_attendance(tally)
+        self._seed_warnings(tally)
 
         set_current_semester(semester)
 
@@ -441,3 +448,34 @@ class Command(BaseCommand):
             RegisterSaveAudit.objects.bulk_create(audits)
             for _ in audits:
                 tally.record("register saves", True)
+
+    def _seed_warnings(self, tally: SeedTally) -> None:
+        """A few open warnings, so the warnings screen is not empty (step 7).
+
+        Deliberately partial: only the worst few candidates get a warning, so
+        the screen shows both states the screenshot shows — rows with an
+        issued stage, and amber Monitor rows that have not been acted on yet.
+        Each row goes through `issue_warning`, the same service the screen
+        calls, so the seeded snapshot is produced exactly as a real one is.
+        """
+        if AttendanceWarning.objects.exists():
+            tally.record("warnings", False)
+            return
+
+        issuer = get_user_model().objects.filter(role="ADMIN").order_by("staff_id").first()
+        if issuer is None:
+            return
+
+        policy = SystemPolicy.load()
+        candidates = warning_service.candidate_rows(
+            Student.objects.filter(status=Student.Status.ACTIVE).select_related(
+                "programme", "department"
+            ),
+            policy,
+        )
+        for row in candidates[:SEEDED_WARNINGS]:
+            try:
+                warning_service.issue_warning(row.student, issuer, policy)
+            except warning_service.WarningNotWarranted:
+                continue
+            tally.record("warnings", True)

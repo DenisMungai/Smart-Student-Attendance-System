@@ -5,12 +5,17 @@ bordered cell. The student profile's detail grid is six of these.
 Context: metric_label, metric_value
 Optional:
   metric_meta
-  metric_tone  good | monitor | warning -- colours the value, as the lecturer
-               profile's green ACCOUNT STATUS cell does. The value still reads
-               as words, so the colour is never the only signal.
+  metric_tone  good | monitor | warning | blue -- colours the value, as the
+               lecturer profile's green ACCOUNT STATUS cell does, and the meta
+               line on the KPI variant. The value still reads as words, so the
+               colour is never the only signal.
+  metric_variant  "kpi" -- the large serif headline card the overview,
+               analysis and warnings screens show across the top. Without it
+               the card keeps the compact profile-detail appearance, which is
+               why this is a variant rather than a second component.
 {% endcomment %}
-<div class="metric-card">
+<div class="metric-card{% if metric_variant %} metric-card--{{ metric_variant }}{% endif %}">
   <span class="metric-card__label">{{ metric_label }}</span>
   <span class="metric-card__value{% if metric_tone %} metric-card__value--{{ metric_tone }}{% endif %}">{{ metric_value }}</span>
-  {% if metric_meta %}<span class="metric-card__meta">{{ metric_meta }}</span>{% endif %}
+  {% if metric_meta %}<span class="metric-card__meta{% if metric_tone %} metric-card__meta--{{ metric_tone }}{% endif %}">{{ metric_meta }}</span>{% endif %}
 </div>

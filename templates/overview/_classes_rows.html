@@ -1,0 +1,17 @@
+{% comment %}
+One row per class still to run today: course code over its title, the venue,
+and the course's attendance rate as a status chip whose value is text.
+{% endcomment %}
+{% load format_tags %}
+{% for row in screen.classes %}
+  <tr>
+    <th scope="row" class="data-table__strong">
+      <a class="data-table__link" href="{{ row.session.course.get_absolute_url }}">{{ row.session.course.code }}</a>
+      <span class="data-table__meta">{{ row.session.course.title }} &middot; {{ row.session.start_time|clock }}&ndash;{{ row.session.end_time|clock }}</span>
+    </th>
+    <td>{{ row.session.venue }}</td>
+    <td>
+      {% include "components/status_chip.html" with chip_key=row.chip_key chip_label=row.rate_label %}
+    </td>
+  </tr>
+{% endfor %}

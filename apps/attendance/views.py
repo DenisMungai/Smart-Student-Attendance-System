@@ -1,4 +1,4 @@
-"""The attendance register, its save, and one lecturer's audit history.
+"""The attendance register, its save, its audit history, and the warnings screen.
 
 Views are thin by rule (AGENTS.md section 6): they read the request, call
 `core.services.register` or `core.services.attendance_history`, and render.
@@ -12,25 +12,29 @@ gets a 404 from their own queryset rather than someone else's roster.
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import logging
 from typing import Any
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.generic import ListView, TemplateView, View
 
+from apps.academics.models import Department
 from apps.accounts.models import StaffUser
 from apps.attendance.forms import AttendanceFormSet, initial_for
-from apps.attendance.models import RegisterSaveAudit
+from apps.attendance.models import AttendanceWarning, RegisterSaveAudit
 from apps.policy.models import SystemPolicy
+from apps.students.models import Student
+from core import permissions
 from core.mixins import RoleRequiredMixin
-from core.services import register
+from core.services import attendance_stats, exports, register, student_directory, warnings
 from core.templatetags.format_tags import academic_date
 
 logger = logging.getLogger(__name__)
@@ -388,3 +392,271 @@ def register_url(session_id: int, *, q: str = "", page: str = "") -> str:
     if page:
         params["page"] = page
     return f"{reverse('attendance')}?{urlencode(params)}"
+
+
+# ===========================================================================
+# Attendance warnings (UI_Design/warnings.png) — build-order step 7.
+#
+# The screen lives under Analysis: `warnings.png` shows the Analysis nav item
+# active and the sidebar otherwise unchanged, so warnings is a destination of
+# the Insights group rather than a tenth nav item.
+# ===========================================================================
+
+
+class WarningScreenMixin(RoleRequiredMixin):
+    """Shell context and the derived rows all four warning routes share."""
+
+    required_area = "warnings.view"
+    nav_key = "analysis"
+    breadcrumb = "Attendance warnings"
+    page_eyebrow = "STUDENT SUPPORT"
+    page_title = "Attendance warnings"
+    page_supporting = "Review students below policy threshold and record follow-up actions"
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context.setdefault("nav_key", self.nav_key)
+        context.setdefault("breadcrumb_section", self.breadcrumb)
+        context.setdefault("page_eyebrow", self.page_eyebrow)
+        context.setdefault("page_title", self.page_title)
+        context.setdefault("page_supporting", self.page_supporting)
+        context.setdefault("can_issue", self.can_issue())
+        return context
+
+    def can_issue(self) -> bool:
+        """Whether to offer the issue controls. Never the only guard."""
+        return permissions.can_access(self.request.user, "warnings.issue")
+
+    def get_rows(self) -> tuple[list[warnings.WarningRow], list[warnings.WarningRow]]:
+        """The unfiltered rows the cards count, and the filtered ones listed."""
+        return warnings.screen_rows(
+            self.request.user,
+            SystemPolicy.load(),
+            own_scoped=self.is_own_scoped(),
+            search=self.request.GET.get("q", ""),
+            stage=self.request.GET.get("stage", ""),
+            department=self.request.GET.get("department", ""),
+        )
+
+    def scoped_student(self, student_id: str) -> Student:
+        """One student from this user's own scope, or a 404."""
+        return get_object_or_404(
+            student_directory.visible_students(self.request.user, own_scoped=self.is_own_scoped()),
+            student_id=student_id,
+        )
+
+    def warnings_url(self) -> str:
+        """Back to the list, carrying the filters the operator had applied."""
+        kept = {
+            key: value
+            for key, value in self.request.GET.items()
+            if key in ("q", "stage", "department") and value
+        }
+        base = reverse("warnings")
+        return f"{base}?{urlencode(kept)}" if kept else base
+
+
+class WarningsView(WarningScreenMixin, TemplateView):
+    """The warnings list (UI_Design/warnings.png)."""
+
+    template_name = "attendance/warnings.html"
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        policy = SystemPolicy.load()
+        everything, rows = self.get_rows()
+        context.update(
+            {
+                "cards": warnings.warning_cards(
+                    everything,
+                    warnings.visible_warnings(self.request.user, own_scoped=self.is_own_scoped()),
+                    policy,
+                ),
+                "rows": rows,
+                "policy": policy,
+                "is_filtered": any(
+                    self.request.GET.get(key) for key in ("q", "stage", "department")
+                ),
+                "reset_url": reverse("warnings"),
+                "export_url": f"{reverse('warning_export')}?{self.request.GET.urlencode()}",
+                "bulk_url": f"{reverse('warning_bulk_issue')}?{self.request.GET.urlencode()}",
+                "monitor_count": len(warnings.monitor_rows(rows)),
+                "lecturer_scoped": self.is_own_scoped(),
+            }
+        )
+        context.update(_warning_toolbar(self.request))
+        return context
+
+
+class WarningExportView(WarningsView):
+    """`Export warning list` — CSV of the filtered, scoped rows."""
+
+    def get(self, request, *args: Any, **kwargs: Any) -> HttpResponse:
+        now = timezone.localtime()
+        _, rows = self.get_rows()
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = (
+            f'attachment; filename="attendance-warnings-{now.date().isoformat()}.csv"'
+        )
+        csv.writer(response).writerows(
+            exports.safe_rows(
+                warnings.csv_rows(
+                    rows, request.user, own_scoped=self.is_own_scoped(), generated_at=now
+                )
+            )
+        )
+        logger.info("Warning list exported by user=%s", request.user.pk)
+        return response
+
+
+class WarningIssueView(WarningScreenMixin, TemplateView):
+    """Confirm, then issue, one warning against one named student."""
+
+    required_area = "warnings.issue"
+    template_name = "attendance/warning_confirm.html"
+    breadcrumb = "Issue attendance warning"
+    page_title = "Issue an attendance warning"
+    page_supporting = "Confirm the student and the consequence before the warning is recorded."
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        student = self.scoped_student(self.kwargs["student_id"])
+        policy = SystemPolicy.load()
+        percentage = student_directory.percentage_for(student)
+        stage = attendance_stats.stage_for(percentage, policy)
+        context.update(
+            _confirm_context(
+                title=f"Issue an attendance warning to {student.full_name}?",
+                body=warning_body(student, percentage, stage, policy),
+                action_url=reverse("warning_issue", args=[student.student_id]),
+                label="Issue warning",
+                cancel_url=self.warnings_url(),
+            )
+        )
+        return context
+
+    def post(self, request, *args: Any, **kwargs: Any):
+        student = self.scoped_student(self.kwargs["student_id"])
+        try:
+            warning = warnings.issue_warning(student, request.user, SystemPolicy.load())
+        except warnings.WarningNotWarranted as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, warnings.issue_confirmation(warning))
+        return redirect(self.warnings_url())
+
+
+class WarningBulkIssueView(WarningScreenMixin, TemplateView):
+    """Confirm, then issue a warning to every monitored student in the filter."""
+
+    required_area = "warnings.issue"
+    template_name = "attendance/warning_confirm.html"
+    breadcrumb = "Issue attendance warnings"
+    page_title = "Issue attendance warnings"
+    page_supporting = "Confirm how many students this affects before the warnings are recorded."
+
+    def targets(self) -> list[warnings.WarningRow]:
+        """The filtered rows with no open warning — what bulk issue acts on."""
+        _, rows = self.get_rows()
+        return warnings.monitor_rows(rows)
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        rows = self.targets()
+        count = len(rows)
+        noun = "student" if count == 1 else "students"
+        context.update(
+            _confirm_context(
+                title=f"Issue an attendance warning to {count} {noun}?",
+                body=(
+                    f"Exactly {count} {noun} on the list you are looking at are below "
+                    "the attendance threshold with no warning open against them. Each "
+                    "receives one warning at the stage their own rate falls below."
+                ),
+                action_url=f"{reverse('warning_bulk_issue')}?{self.request.GET.urlencode()}",
+                label=f"Issue {count} {'warning' if count == 1 else 'warnings'}",
+                cancel_url=self.warnings_url(),
+            )
+        )
+        context["confirm_rows"] = rows
+        return context
+
+    def post(self, request, *args: Any, **kwargs: Any):
+        issued = warnings.bulk_issue(
+            [row.student for row in self.targets()], request.user, SystemPolicy.load()
+        )
+        messages.success(request, warnings.bulk_confirmation(issued))
+        logger.info(
+            "Bulk attendance warnings issued: count=%s by user=%s",
+            len(issued),
+            request.user.pk,
+        )
+        return redirect(self.warnings_url())
+
+
+def warning_body(
+    student: Student,
+    percentage: float | None,
+    stage: str | None,
+    policy: SystemPolicy,
+) -> str:
+    """The consequence, stated in the words the confirmation shows."""
+    if stage is None:
+        return (
+            f"{student.full_name} is not below any warning stage, so no warning "
+            "can be issued. Close this and check the student's attendance record."
+        )
+    label = AttendanceWarning.Stage(stage).label
+    rate = "no recorded rate" if percentage is None else f"{round(percentage)}%"
+    return (
+        f"{student.full_name} ({student.student_id}) is at {rate} attendance, below "
+        f"the {policy.at_risk_threshold}% threshold. A {label.lower()} will be recorded "
+        "against them, stamped with your staff ID and with their rate as it stands now."
+    )
+
+
+def _confirm_context(
+    *, title: str, body: str, action_url: str, label: str, cancel_url: str
+) -> dict[str, Any]:
+    """The confirm_dialog component's context, built the same way twice."""
+    return {
+        "confirm_title": title,
+        "confirm_body": body,
+        "confirm_detail": (
+            "The warning is written when you confirm and is logged against your "
+            "staff ID. Attendance history itself is not changed."
+        ),
+        "confirm_action_url": action_url,
+        "confirm_label": label,
+        "confirm_cancel_url": cancel_url,
+        "confirm_cancel_label": "Cancel",
+    }
+
+
+def _warning_toolbar(request) -> dict[str, Any]:
+    """Search, warning stage and department — the three controls warnings.png shows."""
+    return {
+        "toolbar_action": reverse("warnings"),
+        "toolbar_search": {
+            "name": "q",
+            "value": request.GET.get("q", ""),
+            "label": "Search students by name or ID",
+            "placeholder": "Search student or ID",
+        },
+        "toolbar_filters": [
+            {
+                "name": "stage",
+                "value": request.GET.get("stage", ""),
+                "label": "Warning stage",
+                "all_label": "All warning stages",
+                "options": warnings.STAGE_FILTERS,
+            },
+            {
+                "name": "department",
+                "value": request.GET.get("department", ""),
+                "label": "Department",
+                "all_label": "All departments",
+                "options": list(Department.objects.values_list("id", "name")),
+            },
+        ],
+    }

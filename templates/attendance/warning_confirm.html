@@ -1,0 +1,32 @@
+{% extends "base/shell.html" %}
+{% comment %}
+The confirmation before a warning is written (AGENTS.md section 15).
+
+Rendered as a page rather than an overlay so it has its own URL, works with
+JavaScript switched off and is reachable by keyboard. It states the identity
+-- the student's name, or the exact number of students -- and the
+consequence; the confirm action is oxblood.
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__body">
+      {% include "components/confirm_dialog.html" %}
+
+      {% if confirm_rows %}
+        <ul class="confirm__list">
+          {% for row in confirm_rows %}
+            <li class="confirm__list-item">
+              <span class="confirm__list-name">{{ row.student.full_name }}</span>
+              <span class="confirm__list-meta">{{ row.student.student_id }} &middot; {{ row.rate_display }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

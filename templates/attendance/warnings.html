@@ -1,0 +1,51 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Attendance warnings — UI_Design/warnings.png, UI spec 6.11.
+
+`Contact` is absent by design: it needs a delivery channel, which is an
+explicit non-goal, and AGENTS.md section 9.8 lists it as a sanctioned
+removal. The Next action column still acts — a monitored student offers
+`Issue warning`, a student with an open warning offers `Review` — so no row
+carries a dead control.
+
+The sidebar's active item is Analysis, set by the view's `nav_key`, exactly
+as the screenshot shows it.
+{% endcomment %}
+{% load ui_tags %}
+
+{% block page_header %}
+  {% include "components/page_header.html" with action_label="Export warning list" action_url=export_url %}
+{% endblock %}
+
+{% block content %}
+  <div class="kpi-grid">
+    {% for card in cards %}
+      {% include "components/metric_card.html" with metric_variant="kpi" metric_label=card.label metric_value=card.value metric_meta=card.meta metric_tone=card.tone %}
+    {% endfor %}
+  </div>
+
+  <section class="panel">
+    {% if can_issue and monitor_count %}
+      {% include "components/table_toolbar.html" with toolbar_action_url=bulk_url toolbar_action_label="Bulk issue warning" %}
+    {% else %}
+      {% include "components/table_toolbar.html" %}
+    {% endif %}
+
+    {% if rows %}
+      {% include "components/data_table.html" with table_caption="Students below the attendance threshold or carrying an open warning, with their programme, rate, last attendance and warning stage." table_head_template="attendance/_warning_head.html" table_body_template="attendance/_warning_rows.html" %}
+
+      <p class="table-summary">
+        <span>{{ rows|length }} student{{ rows|length|pluralize }} listed &middot; {{ monitor_count }} without an open warning</span>
+      </p>
+
+    {% elif lecturer_scoped and not is_filtered %}
+      {% include "components/empty_state.html" with empty_title="No student on your courses is below the threshold" empty_body="A lecturer sees the students enrolled on the courses they teach. None of them is below the attendance policy threshold, and none has a warning open." %}
+
+    {% elif is_filtered %}
+      {% include "components/empty_state.html" with empty_title="No students match these filters" empty_body="Nothing on the warning list matches the search and filters you applied. Reset them to see every student who needs attention." empty_action_label="Reset filters" empty_action_url=reset_url %}
+
+    {% else %}
+      {% include "components/empty_state.html" with empty_title="No student needs attention" empty_body="No active student is below the attendance policy threshold and no warning is open. The list fills itself from saved attendance records as the semester runs." %}
+    {% endif %}
+  </section>
+{% endblock %}

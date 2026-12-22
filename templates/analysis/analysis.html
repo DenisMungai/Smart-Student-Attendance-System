@@ -1,0 +1,95 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Attendance analysis — UI_Design/analytics.png, UI spec 6.9.
+
+Four KPI cards, then a two-column lower grid: the per-course meters beside the
+participation-health donut. Both the meter percentages and the donut's split
+are rendered as text, so neither chart is the only representation of its
+figure (AGENTS.md sections 9.6 and 16).
+
+`Compare semesters →` writes `?semester=` onto this same screen (design doc
+brief E.6): there is no second route and no second template.
+{% endcomment %}
+{% load ui_tags %}
+
+{% block page_header %}
+  {% include "components/page_header.html" with action_label="Download analysis" action_url=export_url %}
+{% endblock %}
+
+{% block content %}
+  <div class="kpi-grid">
+    {% for card in screen.cards %}
+      {% include "components/metric_card.html" with metric_variant="kpi" metric_label=card.label metric_value=card.value metric_meta=card.meta metric_tone=card.tone %}
+    {% endfor %}
+  </div>
+
+  <div class="analysis-grid">
+    <section class="panel analysis-grid__courses">
+      <div class="panel__header">
+        <h2 class="panel__title">Attendance by course</h2>
+        {% if screen.semesters %}
+          <a class="panel__action" href="{{ compare_url }}">Compare semesters &rarr;</a>
+        {% endif %}
+      </div>
+
+      {% if screen.semesters %}
+        <form class="semester-compare" method="get" action="{{ reset_url }}">
+          <label class="semester-compare__label" for="compare-semester">Compare with</label>
+          <select class="toolbar__select semester-compare__select" id="compare-semester" name="semester">
+            <option value="">This semester only</option>
+            {% for option in screen.semesters %}
+              <option value="{{ option.pk }}" {% if screen.comparison and screen.comparison.pk == option.pk %}selected{% endif %}>{{ option.label }} &middot; {{ option.academic_year.label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn--secondary">Compare</button>
+        </form>
+      {% endif %}
+
+      {% if screen.meters %}
+        <div class="meters analysis-meters">
+          {% for meter in screen.meters %}
+            {% include "components/meter_row.html" with meter_label=meter.code meter_value=meter.meter_value meter_total=100 meter_tone=meter.tone meter_value_label=meter.value_label %}
+            {% if meter.comparison %}
+              <p class="analysis-meters__comparison">{{ meter.code }} was {{ meter.comparison }} in {{ screen.comparison_label }}</p>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "components/empty_state.html" with empty_title="No course units to compare" empty_body="No active course unit is in scope for your account this semester, so there is nothing to rank. Seeded demo data loads six." %}
+      {% endif %}
+    </section>
+
+    <section class="panel analysis-grid__health">
+      <div class="panel__header">
+        <h2 class="panel__title">Participation health</h2>
+        {% include "components/status_chip.html" with chip_key=screen.standing_key chip_label=screen.standing_label %}
+      </div>
+
+      <div class="donut">
+        <svg class="donut__svg" viewBox="0 0 140 140" role="img"
+             aria-label="Participation split: good standing {{ screen.split.centre_label }} of rated students">
+          <circle class="donut__track" cx="70" cy="70" r="{{ screen.split.radius }}"></circle>
+          <circle class="donut__arc" cx="70" cy="70" r="{{ screen.split.radius }}"
+                  stroke-dasharray="{{ screen.split.dash }}"></circle>
+        </svg>
+        <span class="donut__centre" aria-hidden="true">{{ screen.split.centre_label }}</span>
+      </div>
+
+      <p class="donut__caption">{{ screen.split.caption }}</p>
+      <p class="donut__legend">
+        <span class="donut__key">
+          <span class="donut__swatch donut__swatch--good" aria-hidden="true"></span>
+          Good standing {{ screen.split.good_label }}
+        </span>
+        <span class="donut__key">
+          <span class="donut__swatch donut__swatch--support" aria-hidden="true"></span>
+          Needs support {{ screen.split.needs_label }}
+        </span>
+      </p>
+
+      <p class="donut__action">
+        <a class="panel__action" href="{{ warnings_url }}">Review attendance warnings &rarr;</a>
+      </p>
+    </section>
+  </div>
+{% endblock %}
