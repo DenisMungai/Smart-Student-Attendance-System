@@ -89,6 +89,8 @@ def semester_window(today: date) -> tuple[date, date]:
 
 
 #: Staff IDs and emails are transcribed from lecturers.png and settings.png.
+#: `must_change_password` defaults to False; one lecturer sets it so every
+#: account chip the directory can show has a row behind it.
 STAFF: list[dict[str, Any]] = [
     {
         "email": "amina.mwangi@northbridge.ac.ke",
@@ -103,6 +105,7 @@ STAFF: list[dict[str, Any]] = [
         "full_name": "Elias Mwangi",
         "title": "Dr.",
         "staff_id": "LEC-0086",
+        "phone": "+254 712 987 654",
         "role": "LECTURER",
         "department_code": "CI",
     },
@@ -110,6 +113,7 @@ STAFF: list[dict[str, Any]] = [
         "email": "w.njoroge@northbridge.ac.ke",
         "full_name": "Wanjiku Njoroge",
         "staff_id": "LEC-0112",
+        "phone": "+254 713 220 884",
         "role": "LECTURER",
         "department_code": "EDU",
     },
@@ -118,20 +122,27 @@ STAFF: list[dict[str, Any]] = [
         "full_name": "Peter Achieng",
         "title": "Prof.",
         "staff_id": "LEC-0034",
+        "phone": "+254 714 551 307",
         "role": "LECTURER",
         "department_code": "BUS",
     },
     {
+        # The one seeded account that has not chosen its own password, so the
+        # directory's amber "Pending reset" chip is reachable on a fresh
+        # database rather than being a state nothing can reach.
         "email": "g.otieno@northbridge.ac.ke",
         "full_name": "Grace Otieno",
         "staff_id": "LEC-0145",
+        "phone": "+254 715 609 142",
         "role": "LECTURER",
         "department_code": "LAW",
+        "must_change_password": True,
     },
     {
         "email": "s.kamau@northbridge.ac.ke",
         "full_name": "Sarah Kamau",
         "staff_id": "FAC-0007",
+        "phone": "+254 716 884 210",
         "role": "FACULTY_COORDINATOR",
         "department_code": "CI",
     },
@@ -139,6 +150,7 @@ STAFF: list[dict[str, Any]] = [
         "email": "j.barasa@northbridge.ac.ke",
         "full_name": "Joseph Barasa",
         "staff_id": "TTO-0003",
+        "phone": "+254 717 338 095",
         "role": "TIMETABLE_OFFICER",
         "department_code": None,
     },

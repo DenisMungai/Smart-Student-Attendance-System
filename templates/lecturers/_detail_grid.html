@@ -1,0 +1,16 @@
+{% comment %}
+The profile's six-cell detail grid (UI_Design/lecturerProfile.png). Each cell
+is the shared metric card: uppercase label, single value.
+
+Account status is the one toned cell -- green in the screenshot -- and it
+still carries its text label, so colour is never the only signal
+(AGENTS.md section 16).
+{% endcomment %}
+<div class="detail-grid">
+  {% include "components/metric_card.html" with metric_label="Lecturer name" metric_value=lecturer.display_name %}
+  {% include "components/metric_card.html" with metric_label="Lecturer ID" metric_value=lecturer.staff_id %}
+  {% include "components/metric_card.html" with metric_label="Department" metric_value=lecturer.department.name|default:"Not set" %}
+  {% include "components/metric_card.html" with metric_label="Telephone" metric_value=lecturer.phone|default:"Not recorded" %}
+  {% include "components/metric_card.html" with metric_label="Email address" metric_value=lecturer.email %}
+  {% include "components/metric_card.html" with metric_label="Account status" metric_value=lecturer.account_state.label metric_tone=lecturer.account_state.key %}
+</div>

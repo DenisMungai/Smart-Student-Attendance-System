@@ -1655,6 +1655,60 @@ summary:focus-visible,
 }
 
 /* ===================================================================== */
+/* Lecturers (UI_Design/lecturers.png, lecturerRegister.png,               */
+/* lecturerProfile.png)                                                   */
+/* ===================================================================== */
+
+/* The lecturer profile's ACCOUNT STATUS cell reads green in the screenshot.
+   The value still carries its word, so the colour is an emphasis and never
+   the signal itself (AGENTS.md section 16). */
+.metric-card__value--good {
+  color: var(--green-700);
+}
+
+.metric-card__value--monitor {
+  color: var(--amber-700);
+}
+
+.metric-card__value--warning {
+  color: var(--oxblood-600);
+}
+
+/* The assigned-courses control and the chips beneath it. The control spans
+   the form grid's full width, as lecturerRegister.png shows it. */
+.course-picker {
+  margin-top: var(--space-5);
+}
+
+/* shell.js fills this from the multi-select's own selection and unhides it;
+   with no JavaScript it stays hidden and the select alone does the work. */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.chip-list__remove {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.chip-list__remove:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ===================================================================== */
 /* Responsive additions (UI spec 7)                                       */
 /* ===================================================================== */
 

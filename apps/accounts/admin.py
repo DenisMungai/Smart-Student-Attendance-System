@@ -15,14 +15,33 @@ from .models import StaffUser
 @admin.register(StaffUser)
 class StaffUserAdmin(UserAdmin):
     ordering = ["full_name"]
-    list_display = ["full_name", "email", "staff_id", "role", "is_active", "is_staff"]
-    list_filter = ["role", "is_active", "is_staff", "is_superuser"]
+    list_display = [
+        "full_name",
+        "email",
+        "staff_id",
+        "role",
+        "is_active",
+        "must_change_password",
+        "is_staff",
+    ]
+    list_filter = ["role", "is_active", "must_change_password", "is_staff", "is_superuser"]
     search_fields = ["full_name", "email", "staff_id"]
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         ("Identity", {"fields": ("full_name", "title", "staff_id", "phone")}),
-        ("Role and access", {"fields": ("role", "is_active", "is_staff", "is_superuser")}),
+        (
+            "Role and access",
+            {
+                "fields": (
+                    "role",
+                    "is_active",
+                    "must_change_password",
+                    "is_staff",
+                    "is_superuser",
+                )
+            },
+        ),
         ("Permissions", {"fields": ("groups", "user_permissions")}),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )

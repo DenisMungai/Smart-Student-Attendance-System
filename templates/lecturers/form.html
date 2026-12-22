@@ -1,0 +1,78 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Add / edit lecturer -- UI_Design/lecturerRegister.png, UI spec 6.6.
+
+Two columns in the screenshot's order: Lecturer ID, Lecturer name,
+Department, Telephone number, Email address, Account role; then Assigned
+courses full width with its chips beneath. Every field is a Django ModelForm
+field; none is hand-built (AGENTS.md section 14).
+
+The screenshot's header "Save lecturer" button is the same submit as the
+footer's, wired with `form=` rather than duplicated as a second action --
+exactly as students/register.html and courses/form.html do it.
+
+The gold notice is the screenshot's own copy, retained per design doc
+decision 16. The line beside it states what actually happens in development,
+because no email is sent and a notice that promised one alone would be false.
+{% endcomment %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <span class="page-header__eyebrow">{{ page_eyebrow }}</span>
+      <h1 class="page-header__title">{{ page_title }}</h1>
+      <p class="page-header__supporting">{{ page_supporting }}</p>
+    </div>
+    <div class="page-header__action">
+      <button type="submit" class="btn btn--primary" form="lecturer-form">{{ header_label }}</button>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__body">
+      {% if form.errors %}
+        <div class="alert alert--error" role="alert">
+          <span>
+            This lecturer account was not saved. Correct the
+            {{ form.errors|length }} highlighted field{{ form.errors|length|pluralize }} below and submit again.
+          </span>
+        </div>
+      {% endif %}
+
+      <form id="lecturer-form" method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="form-grid">
+          {% include "components/form_field.html" with field=form.staff_id %}
+          {% include "components/form_field.html" with field=form.full_name %}
+          {% include "components/form_field.html" with field=form.department %}
+          {% include "components/form_field.html" with field=form.phone %}
+          {% include "components/form_field.html" with field=form.email %}
+          {% include "components/form_field.html" with field=form.role %}
+        </div>
+
+        <div class="course-picker">
+          {% include "components/form_field.html" with field=form.assigned_courses %}
+          {% comment %}
+          The chips the screenshot shows beneath the control. shell.js fills
+          and maintains this list from the select's own selection, and the
+          select is the only thing posted: with no JavaScript the control is
+          an ordinary multi-select that still works.
+          {% endcomment %}
+          <ul class="chip-list" data-chip-list hidden></ul>
+        </div>
+
+        <p class="notice">{{ form_notice }}</p>
+        <p class="field__help">
+          Development note: delivery is a non-goal of this project. No email is
+          sent &mdash; the invitation is written to the server console, and an
+          administrator sets the first password from the lecturer&rsquo;s profile.
+        </p>
+
+        {% include "components/form_footer.html" with submit_label=submit_label cancel_label="Cancel" cancel_url=cancel_url %}
+      </form>
+    </div>
+  </section>
+{% endblock %}

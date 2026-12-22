@@ -1,0 +1,24 @@
+{% comment %}
+One row per lecturer account (UI_Design/lecturers.png).
+
+No row-actions menu: lecturers.png shows six columns and no trailing control,
+unlike students.png. The lecturer's name is the link to the profile, and every
+write action lives on the profile itself.
+
+The assigned-course count comes from the annotated queryset, never from
+`lecturer.courses` -- touching the relation here would be one query per row.
+{% endcomment %}
+{% for row in rows %}
+  <tr>
+    <th scope="row" class="data-table__person">
+      {% include "components/person_cell.html" with person_initials=row.lecturer.initials person_name=row.lecturer.display_name person_url=row.lecturer.get_absolute_url %}
+    </th>
+    <td>{{ row.lecturer.staff_id }}</td>
+    <td>{{ row.lecturer.department.name|default:"—" }}</td>
+    <td>{{ row.course_count_label }}</td>
+    <td>{{ row.lecturer.email }}</td>
+    <td>
+      {% include "components/status_chip.html" with chip_key=row.state.key chip_label=row.state.label %}
+    </td>
+  </tr>
+{% endfor %}

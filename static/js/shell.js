@@ -108,4 +108,62 @@
       });
     });
   });
+
+  /* Assigned-courses chips (UI_Design/lecturerRegister.png).
+   *
+   * The multi-select is the only control posted and works on its own; this
+   * mirrors its selection as the removable chips the screenshot shows. Each
+   * remove control names the course it drops, so it is never a bare "x" to a
+   * screen reader (UI spec 9).
+   */
+  var chipSelect = document.querySelector("[data-course-chips]");
+  var chipList = document.querySelector("[data-chip-list]");
+
+  function courseCode(option) {
+    /* The option reads "EDU 306 - Curriculum Studies"; the chip shows the
+     * code alone, exactly as the screenshot does. */
+    return option.text.split("\u00b7")[0].trim() || option.text;
+  }
+
+  function renderChips() {
+    chipList.textContent = "";
+    var selected = Array.prototype.filter.call(chipSelect.options, function (option) {
+      return option.selected;
+    });
+    chipList.hidden = selected.length === 0;
+
+    selected.forEach(function (option) {
+      var code = courseCode(option);
+      var item = document.createElement("li");
+      item.className = "chip chip--blue";
+
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "chip-list__remove";
+      /* aria-label replaces the content for assistive technology, so the
+       * control is announced as "Remove EDU 306" rather than as the code and
+       * a stray multiplication sign. */
+      remove.setAttribute("aria-label", "Remove " + code);
+      remove.appendChild(document.createTextNode(code));
+
+      var cross = document.createElement("span");
+      cross.setAttribute("aria-hidden", "true");
+      cross.textContent = "\u00d7";
+      remove.appendChild(cross);
+
+      remove.addEventListener("click", function () {
+        option.selected = false;
+        renderChips();
+        chipSelect.focus();
+      });
+
+      item.appendChild(remove);
+      chipList.appendChild(item);
+    });
+  }
+
+  if (chipSelect && chipList) {
+    chipSelect.addEventListener("change", renderChips);
+    renderChips();
+  }
 })();

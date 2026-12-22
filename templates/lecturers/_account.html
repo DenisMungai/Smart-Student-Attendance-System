@@ -1,0 +1,48 @@
+{% comment %}
+The profile's Account tab. No screenshot exists for it, so it introduces no
+new visual language (design doc decision 11): the shared panel, metric card
+and form field only.
+
+It shows account state and nothing else -- role, status, whether a password
+change is pending, and the last sign-in. Every one of those is already stored;
+no new data was invented for this tab.
+
+The reset form is here rather than in the aside because a password field in a
+240 px column would be a control the screenshot does not have. The aside's
+"Reset password" button links to this tab.
+{% endcomment %}
+{% load format_tags %}
+<div class="detail-grid">
+  {% include "components/metric_card.html" with metric_label="Account role" metric_value=lecturer.role_label %}
+  {% include "components/metric_card.html" with metric_label="Account status" metric_value=lecturer.account_state.label metric_tone=lecturer.account_state.key %}
+  {% include "components/metric_card.html" with metric_label="Password" metric_value=lecturer.must_change_password|yesno:"Pending a change by the lecturer,Set by the lecturer" %}
+  {% include "components/metric_card.html" with metric_label="Last sign-in" metric_value=lecturer.last_login|academic_date|default:"Never signed in" %}
+  {% include "components/metric_card.html" with metric_label="Account created" metric_value=lecturer.date_joined|academic_date %}
+  {% include "components/metric_card.html" with metric_label="University email" metric_value=lecturer.email %}
+</div>
+
+{% if can_manage %}
+  <section class="panel">
+    <div class="panel__header">
+      <h2 class="panel__title">Reset password</h2>
+    </div>
+    <div class="panel__body">
+      <p class="field__help">
+        No email is sent (design doc decision 16). Set the password here, tell
+        {{ lecturer.full_name }} directly, and the account stays marked
+        <strong>Pending reset</strong> until they choose their own. The password
+        is never stored in readable form and never written to the log.
+      </p>
+      <form method="post" action="{% url 'lecturer_password' lecturer.staff_id %}">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% include "components/form_field.html" with field=password_form.new_password %}
+          {% include "components/form_field.html" with field=password_form.confirm_password %}
+        </div>
+        <div class="form-footer">
+          <button type="submit" class="btn btn--primary">Set password</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endif %}
