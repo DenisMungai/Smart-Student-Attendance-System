@@ -1,0 +1,120 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Attendance register -- UI_Design/attendance.png, UI spec 6.8.
+
+Two panels side by side: the day's sessions on the left, the roster of the
+selected session on the right. Selection is a real URL (`?session=`), so it
+is bookmarkable and reachable by keyboard; the selected card carries the
+oxblood inset edge the spec names.
+
+The header's "Save register" button is the roster form's own submit, wired
+with `form=` rather than duplicated as a second action -- the same call
+students/register.html and courses/form.html made.
+
+Three controls the screenshot does not show are present by rule, not by
+invention: the roster search and its 50-row pagination (AGENTS.md 10.5), the
+status menu and inline time inputs that produce the columns the screenshot
+displays (design doc decision 12), and a date control, without which
+"backfilling a past session" -- which decision 12 explicitly contemplates --
+would be unreachable.
+{% endcomment %}
+{% load format_tags ui_tags %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <span class="page-header__eyebrow">{{ page_eyebrow }}</span>
+      <h1 class="page-header__title">{{ page_title }}</h1>
+      <p class="page-header__supporting">{{ page_supporting }}</p>
+    </div>
+    {% if selected %}
+      <div class="page-header__action">
+        <button type="submit" class="btn btn--primary" form="register-form">Save register</button>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="register">
+    {% include "attendance/_session_list.html" %}
+
+    <section class="panel register__roster">
+      {% if selected %}
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">{{ roster_title }}</h2>
+            <p class="panel__sub">{{ roster_sub_line }}</p>
+          </div>
+
+          <details class="bulk-menu">
+            <summary class="bulk-menu__trigger">
+              Mark all present <span aria-hidden="true">&#8964;</span>
+            </summary>
+            <div class="bulk-menu__panel">
+              {% for status in statuses %}
+                <a class="bulk-menu__item" href="{{ bulk_base_url }}&amp;bulk={{ status.value }}">
+                  Mark all {{ status.chip.label|lower }}
+                </a>
+              {% endfor %}
+            </div>
+          </details>
+        </div>
+
+        {% if bulk_status %}
+          <div class="panel__body">
+            {% include "components/confirm_dialog.html" %}
+          </div>
+        {% endif %}
+
+        {% include "components/table_toolbar.html" %}
+
+        {% if roster_rows %}
+          <form id="register-form"
+                method="post"
+                action="{{ save_url }}"
+                data-register
+                data-arrival-stamp="{{ arrival_stamp }}">
+            {% csrf_token %}
+            {{ formset.management_form }}
+            <input type="hidden" name="q" value="{{ search_value }}">
+            <input type="hidden" name="page" value="{{ page_obj.number }}">
+
+            {% include "components/data_table.html" with table_caption="The roster for this class session: each student, their arrival and departure times and their attendance status." table_head_template="attendance/_roster_head.html" table_body_template="attendance/_roster_rows.html" %}
+
+            <p class="notice register__notice">{{ register_notice }}</p>
+
+            <div class="form-footer register__footer">
+              <button type="submit" class="btn btn--primary">Save register</button>
+            </div>
+          </form>
+
+          {% if page_obj.paginator.num_pages > 1 or page_obj.paginator.count %}
+            <p class="table-summary">
+              <span>Showing {{ page_obj|page_range_start }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} student{{ page_obj.paginator.count|pluralize }} &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+              {% if page_obj.has_previous or page_obj.has_next %}
+                <span class="table-summary__nav">
+                  {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{{ request.GET|query_without_page }}">Previous</a>
+                  {% endif %}
+                  {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{{ request.GET|query_without_page }}">Next</a>
+                  {% endif %}
+                </span>
+              {% endif %}
+            </p>
+          {% endif %}
+
+        {% elif is_filtered %}
+          {% include "components/empty_state.html" with empty_title="No students match this search" empty_body="Nobody on this roster matches what you typed. Clear the search to see the whole class again." empty_action_label="Clear search" empty_action_url=reset_url %}
+
+        {% else %}
+          {% include "components/empty_state.html" with empty_title="No students are enrolled on this course" empty_body="A register needs a roster, and a roster comes from enrolment. Enrol students on the course first; the register will then list them here." empty_action_label="Manage enrolment" empty_action_url=selected.course.get_absolute_url %}
+        {% endif %}
+
+      {% else %}
+        {% include "components/empty_state.html" with empty_title="No class session is selected" empty_body="Pick a session from the list to open its roster. If no session is listed, none is scheduled for this day." empty_action_label="Open the timetable" empty_action_url=timetable_url %}
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

@@ -7,7 +7,11 @@ has a URL a keyboard user can reach directly.
 
 Context:
   confirm_title, confirm_body, confirm_action_url, confirm_label
-Optional: confirm_cancel_url, confirm_cancel_label, confirm_detail
+Optional:
+  confirm_cancel_url, confirm_cancel_label, confirm_detail
+  confirm_hidden  list of {name, value} posted with the confirmation, for an
+                  action that needs a parameter (the attendance register's
+                  bulk status and the roster filter it applies to)
 {% endcomment %}
 <div class="confirm">
   <h2 class="confirm__title">{{ confirm_title }}</h2>
@@ -15,6 +19,9 @@ Optional: confirm_cancel_url, confirm_cancel_label, confirm_detail
   {% if confirm_detail %}<p class="confirm__detail">{{ confirm_detail }}</p>{% endif %}
   <form class="confirm__actions" method="post" action="{{ confirm_action_url }}">
     {% csrf_token %}
+    {% for hidden in confirm_hidden %}
+      <input type="hidden" name="{{ hidden.name }}" value="{{ hidden.value }}">
+    {% endfor %}
     {% if confirm_cancel_url %}
       <a class="btn btn--secondary" href="{{ confirm_cancel_url }}">
         {{ confirm_cancel_label|default:"Cancel" }}

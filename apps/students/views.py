@@ -25,7 +25,8 @@ from apps.students.models import YEAR_CHOICES, Student
 from core import permissions
 from core.forms import focus_first_error
 from core.mixins import RoleRequiredMixin
-from core.services import student_directory
+from core.services import attendance_history, register, student_directory
+from core.services.academic_calendar import current_semester
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +34,8 @@ logger = logging.getLogger(__name__)
 #: not this screen's (AGENTS.md section 10.5).
 PAGE_SIZE = 25
 
-#: Profile tabs. Two of the three are delivered by later build-order steps, but
-#: all three stay routable: hiding them would change the screenshot's layout.
+#: Profile tabs. Face consent is delivered by build-order step 9, but it stays
+#: routable: hiding it would change the screenshot's layout.
 TABS: tuple[tuple[str, str], ...] = (
     ("details", "Profile details"),
     ("attendance", "Attendance record"),
@@ -42,12 +43,6 @@ TABS: tuple[tuple[str, str], ...] = (
 )
 
 TAB_PENDING: dict[str, tuple[str, str]] = {
-    "attendance": (
-        "No attendance recorded yet",
-        "Attendance records arrive with the live register at build-order step 6. "
-        "This tab will then list every session this student was marked for, "
-        "with arrival and departure times.",
-    ),
     "consent": (
         "No face consent on file",
         "Face consent and enrolment are delivered at build-order step 9. "
@@ -241,7 +236,8 @@ class StudentProfileView(StudentScreenMixin, DetailView):
         student = self.object
         tab = self.request.GET.get("tab", "details")
         tab = tab if tab in dict(TABS) else "details"
-        percentage = student_directory.percentage_for(student)
+        counts = attendance_history.summary_for(student, current_semester())
+        percentage = counts.percentage
         row = student_directory.DirectoryRow(
             student, percentage, student_directory.standing_for(percentage, SystemPolicy.load())
         )
@@ -255,10 +251,16 @@ class StudentProfileView(StudentScreenMixin, DetailView):
                 "tab_empty": TAB_PENDING.get(tab),
                 "standing": row.standing,
                 "rate_display": row.rate_display,
-                "counts": student_directory.attendance_summary(student),
+                "counts": counts.as_dict(),
+                "attendance_chip_label": _attendance_chip_label(row),
                 "edit_url": reverse("student_edit", args=[student.student_id]),
             }
         )
+        if tab == "attendance":
+            context["attendance_records"] = [
+                {"record": record, "chip": register.chip_for(record.status)}
+                for record in attendance_history.records_for(student, current_semester())
+            ]
         return context
 
 
@@ -323,6 +325,13 @@ class StudentRestoreView(StudentScreenMixin, View):
         messages.success(request, f"{student.full_name} was returned to the active directory.")
         logger.info("Student restored: %s by user=%s", student.student_id, request.user.pk)
         return redirect("student_profile", student_id=student.student_id)
+
+
+def _attendance_chip_label(row) -> str:
+    """The rate chip above the attendance record, or an honest "not yet"."""
+    if row.percentage is None:
+        return "No rate yet"
+    return f"{row.rate_display} attendance"
 
 
 def _directory_supporting(total_active: int) -> str:

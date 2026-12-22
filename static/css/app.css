@@ -1709,6 +1709,273 @@ summary:focus-visible,
 }
 
 /* ===================================================================== */
+/* Attendance register (UI_Design/attendance.png, UI spec 6.8)            */
+/* ===================================================================== */
+
+/* Five positions on this screen had no instance anywhere in the project.
+   Each is built from existing tokens and components rather than from new
+   values (design doc decision 11): the two-column workspace, the session
+   card, the roster checkbox, the status-chip menu and the inline time
+   inputs. No literal colour or spacing appears below. */
+
+/* The workspace: ~434 px beside ~672 px at 1440 px. `.profile`'s 240/1fr
+   ratio is wrong here -- the roster needs the room, not the aside. */
+.register {
+  display: grid;
+  grid-template-columns:
+    minmax(0, var(--register-sessions-width))
+    minmax(0, var(--register-roster-width));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.register__sessions,
+.register__roster {
+  min-width: 0;
+}
+
+/* The roster header carries a heading, a sub-line and the bulk control, so
+   it aligns on its first line rather than centring on the tallest child. */
+.register__roster .panel__header {
+  align-items: flex-start;
+}
+
+.panel__sub {
+  margin-top: var(--space-1);
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+/* --- Session cards ---------------------------------------------------- */
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  margin: 0;
+  list-style: none;
+}
+
+.session-card {
+  display: block;
+  padding: var(--space-4);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+  text-decoration: none;
+}
+
+.session-card:hover {
+  border-color: var(--navy-700);
+}
+
+/* The oxblood inset edge UI spec 6.8 names for the selected session. The
+   card is also marked aria-current, so the edge is never the only signal. */
+.session-card--selected,
+.session-card--selected:hover {
+  border-color: var(--oxblood-600);
+  border-inline-start-width: var(--space-1);
+}
+
+.session-card__title {
+  display: block;
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+  color: var(--ink-900);
+}
+
+.session-card__meta {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-12);
+  color: var(--muted-600);
+}
+
+.register__date {
+  margin-top: var(--space-2);
+}
+
+/* --- Bulk status control ---------------------------------------------- */
+
+/* <details> rather than a scripted popover, exactly as `.row-menu` does:
+   keyboard-operable by default and working with JavaScript switched off. */
+.bulk-menu {
+  position: relative;
+  flex: none;
+}
+
+.bulk-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  height: var(--control-height);
+  font-size: var(--text-12);
+  font-weight: var(--weight-label);
+  color: var(--navy-900);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.bulk-menu__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.bulk-menu__trigger:hover {
+  background: var(--canvas-100);
+}
+
+.bulk-menu__panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  min-width: var(--sidebar-width-tablet);
+  padding: var(--space-2);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+}
+
+.bulk-menu__item {
+  display: block;
+  padding: var(--space-3);
+  font-size: var(--text-12);
+  font-weight: var(--weight-label);
+  color: var(--ink-900);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+
+.bulk-menu__item:hover {
+  background: var(--canvas-100);
+}
+
+/* --- Roster rows ------------------------------------------------------ */
+
+.roster-check__header,
+.roster-check {
+  width: var(--space-8);
+}
+
+.roster-check__label {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* 18 px: the checkbox sits between the icon and the avatar on the sizing
+   scale, so it is derived from them rather than stated as a new value. */
+.roster-check__input {
+  width: calc(var(--icon-size) + var(--space-1) / 2);
+  height: calc(var(--icon-size) + var(--space-1) / 2);
+  margin: 0;
+  accent-color: var(--green-700);
+  cursor: pointer;
+}
+
+.roster-time__cell {
+  white-space: nowrap;
+}
+
+.roster-time {
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-12);
+  color: var(--ink-900);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-control);
+}
+
+/* --- Status menu ------------------------------------------------------ */
+
+/* The chip itself is the control. It keeps the chip's own appearance, so the
+   screenshot's column is unchanged, and `<summary>` makes it reachable and
+   operable by keyboard with no JavaScript (design doc decision 12). */
+.status-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.status-menu__trigger {
+  cursor: pointer;
+  list-style: none;
+}
+
+.status-menu__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.status-menu__panel {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  min-width: var(--sidebar-width-tablet);
+  padding: var(--space-2);
+  margin: 0;
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+}
+
+.status-menu__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-12);
+  font-weight: var(--weight-control);
+  color: var(--ink-900);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.status-menu__option:hover {
+  background: var(--canvas-100);
+}
+
+.status-menu__radio {
+  accent-color: var(--navy-900);
+}
+
+/* --- Notice, footer and audit detail ---------------------------------- */
+
+.register__notice {
+  margin: var(--space-5);
+}
+
+.register__footer {
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.audit-detail__list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  min-width: calc(var(--sidebar-width) * 2);
+  padding: var(--space-3) var(--space-5);
+  margin: 0;
+  font-size: var(--text-11);
+  line-height: var(--leading-body);
+  color: var(--ink-900);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  text-align: start;
+}
+
+/* ===================================================================== */
 /* Responsive additions (UI spec 7)                                       */
 /* ===================================================================== */
 
@@ -1719,6 +1986,12 @@ summary:focus-visible,
 
   .detail-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* UI spec 7 names this case explicitly: the session list stays visible
+     above the roster rather than beside it. */
+  .register {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1761,5 +2034,64 @@ summary:focus-visible,
   .inline-form {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  /* UI spec 7: the roster's rows become stacked record cards, and the status
+     label stays visible in every one of them. Each cell keeps the column's
+     name beside its value; the controls carry their own visually-hidden
+     labels already, so the generated text is a sighted-reader aid only. */
+  .register__roster .data-table,
+  .register__roster .data-table tbody,
+  .register__roster .data-table tr,
+  .register__roster .data-table th,
+  .register__roster .data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .register__roster .data-table thead {
+    display: none;
+  }
+
+  .register__roster .data-table tr {
+    padding: var(--space-3) var(--space-4);
+    border-top: var(--border-hairline) solid var(--line-200);
+  }
+
+  .register__roster .data-table th,
+  .register__roster .data-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: 0;
+  }
+
+  .register__roster .data-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: var(--text-11);
+    font-weight: var(--weight-label);
+    color: var(--muted-600);
+  }
+
+  .roster-check__header,
+  .roster-check {
+    width: auto;
+  }
+
+  /* UI spec 7, again explicit: the save action stays near the bottom of the
+     viewport while a register is being filled in. */
+  .register__footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    padding: var(--space-3) var(--space-4);
+    background: var(--paper-0);
+    border-top: var(--border-hairline) solid var(--line-200);
+  }
+
+  .register__footer .btn {
+    width: 100%;
   }
 }

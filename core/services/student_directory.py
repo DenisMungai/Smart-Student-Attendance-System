@@ -27,6 +27,8 @@ from django.db.models import Q, QuerySet
 
 from apps.policy.models import SystemPolicy
 from apps.students.models import Student
+from core.services import attendance_history
+from core.services.academic_calendar import current_semester
 from core.services.attendance_stats import attendance_percentage
 
 #: What the attendance column shows while no `AttendanceRecord` exists.
@@ -138,12 +140,12 @@ def _monitor_floor(policy: SystemPolicy) -> int:
 def attendance_summary(student: Student) -> dict[str, int]:
     """Counted attendance for one student in the current semester.
 
-    `AttendanceRecord` arrives at build-order step 6. Until then every count is
-    genuinely zero, which the rate function turns into "no rate yet" rather
-    than a fabricated percentage (design doc decision 9: the anti-goal is a
-    fake database).
+    Real rows since build-order step 6. The counting itself lives in
+    `core.services.attendance_history`, because the student profile's
+    attendance tab asks the same question and the two must not answer it
+    differently; the rate is still `attendance_stats`' and nobody else's.
     """
-    return {"present": 0, "late": 0, "excused": 0, "total": 0}
+    return attendance_history.summary_for(student, current_semester()).as_dict()
 
 
 def percentage_for(student: Student) -> float | None:
@@ -152,10 +154,18 @@ def percentage_for(student: Student) -> float | None:
 
 
 def build_rows(students: QuerySet[Student] | list[Student], policy: SystemPolicy):
-    """Pair each student with its rate and standing, in table order."""
+    """Pair each student with its rate and standing, in table order.
+
+    The counts are fetched for the whole page in one batch rather than one
+    student at a time: a query per row on a directory table is a defect
+    (AGENTS.md section 18).
+    """
+    students = list(students)
+    summaries = attendance_history.summaries_for(students, current_semester())
     rows = []
     for student in students:
-        percentage = percentage_for(student)
+        counts = summaries[student.pk]
+        percentage = counts.percentage
         rows.append(DirectoryRow(student, percentage, standing_for(percentage, policy)))
     return rows
 

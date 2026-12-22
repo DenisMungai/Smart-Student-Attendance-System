@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.academics",
     "apps.students",
+    "apps.attendance",
     "apps.policy",
     # Installed for its template tag libraries (core/templatetags/), which the
     # shared components load. It owns no models.

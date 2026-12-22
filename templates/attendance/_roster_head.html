@@ -1,0 +1,14 @@
+{% comment %}
+Column headers for the roster table (UI_Design/attendance.png): a selection
+checkbox, the student, arrival, departure and status.
+
+The checkbox column's header carries a screen-reader label rather than an
+empty cell, so the column is announced rather than skipped (AGENTS.md 16).
+{% endcomment %}
+<tr>
+  <th scope="col" class="roster-check__header"><span class="visually-hidden">Mark present</span></th>
+  <th scope="col">Student</th>
+  <th scope="col">Arrival</th>
+  <th scope="col">Departure</th>
+  <th scope="col">Status</th>
+</tr>

@@ -167,3 +167,68 @@ def course_factory(db, teaching_period, lecturer):
 @pytest.fixture
 def course(course_factory):
     return course_factory(code="CSC 214", title="Data Structures")
+
+
+@pytest.fixture
+def class_session(db, course):
+    """Today's CSC 214 session, with the clock inside its window.
+
+    The window is computed around "now" rather than fixed at 10:00–12:00 so
+    that the live-session path -- the one the register's checkbox stamp and
+    the `N live` chip depend on -- is exercised whatever time the suite runs.
+    """
+    from datetime import time, timedelta
+
+    from django.utils import timezone
+
+    from apps.academics.models import ClassSession
+
+    now = timezone.localtime()
+    # Five minutes in, so the clock is inside the window *and* inside the
+    # default ten-minute late threshold: ticking a row reads Present, which
+    # is the ordinary case. The late case is tested by moving the clock.
+    opens, closes = now - timedelta(minutes=5), now + timedelta(minutes=60)
+    if opens.date() != now.date() or closes.date() != now.date():
+        # A suite run either side of midnight would otherwise build a window
+        # that does not contain the clock it was built around.
+        start, end = time(0, 0), time(23, 59)
+    else:
+        start = opens.time().replace(second=0, microsecond=0)
+        end = closes.time().replace(second=0, microsecond=0)
+
+    return ClassSession.objects.create(
+        course=course,
+        session_date=now.date(),
+        start_time=start,
+        end_time=end,
+        venue=course.venue,
+    )
+
+
+#: The four students attendance.png names, in the order the roster shows them.
+ROSTER_NAMES: tuple[tuple[str, str], ...] = (
+    ("Anne Njeri", "STU-2022-0031"),
+    ("Daniel Kiptoo", "STU-2024-0286"),
+    ("Joyce Muthoni", "STU-2023-0148"),
+    ("Owen Maina", "STU-2025-0452"),
+)
+
+
+@pytest.fixture
+def roster(db, course, student_factory):
+    """The four students UI_Design/attendance.png shows, enrolled on CSC 214."""
+    from apps.academics.models import Enrollment
+
+    students = [
+        student_factory(full_name=name, student_id=student_id) for name, student_id in ROSTER_NAMES
+    ]
+    for student in students:
+        Enrollment.objects.create(course=course, student=student)
+    return students
+
+
+@pytest.fixture
+def policy_row(db):
+    from apps.policy.models import SystemPolicy
+
+    return SystemPolicy.load()

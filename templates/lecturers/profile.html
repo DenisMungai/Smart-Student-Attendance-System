@@ -11,10 +11,9 @@ The screenshot's Details tab shows the detail grid *and* the assigned-courses
 panel, so that is what Details renders; the Assigned courses tab shows the
 panel on its own. Both are real URLs.
 
-"View audit history" is not offered: `RegisterSaveAudit` arrives with the
-attendance register at build-order step 6, and a dead button is worse than an
-absent one -- the same call students/profile.html made for "Issue attendance
-notice" (AGENTS.md section 9.8).
+"View audit history" is back, exactly where the screenshot puts it: it was
+held over until `RegisterSaveAudit` existed, and build-order step 6 delivered
+it. It links to the register's audit screen for this account.
 {% endcomment %}
 
 {% block page_header %}
@@ -43,6 +42,9 @@ notice" (AGENTS.md section 9.8).
           </div>
           <div class="panel__body quick-actions__list">
             <a class="btn btn--secondary btn--block" href="?tab=account">Reset password</a>
+            {% if can_view_audit %}
+              <a class="btn btn--secondary btn--block" href="{{ audit_url }}">View audit history</a>
+            {% endif %}
             {% if lecturer.is_active %}
               <a class="btn btn--secondary btn--block" href="{% url 'lecturer_deactivate' lecturer.staff_id %}">Deactivate account</a>
             {% endif %}

@@ -166,4 +166,109 @@
     chipSelect.addEventListener("change", renderChips);
     renderChips();
   }
+
+  /* Attendance register (UI_Design/attendance.png).
+   *
+   * Two enhancements, both of which the server does anyway:
+   *
+   *   - ticking a row's checkbox fills an empty arrival with the stamp the
+   *     register computed, and selects Present, so the row reads back what
+   *     the save will write. `core.services.register` performs the identical
+   *     resolution on POST, so the control is correct with this file absent.
+   *   - only one status menu stays open at a time, and Escape closes it.
+   *     <details> is already keyboard-operable without any of this.
+   */
+  var registerForm = document.querySelector("[data-register]");
+
+  function statusRadios(row) {
+    return row.querySelectorAll(".status-menu__radio");
+  }
+
+  function syncTrigger(row) {
+    var trigger = row.querySelector("[data-status-trigger]");
+    var checked = row.querySelector(".status-menu__radio:checked");
+    if (!trigger || !checked) {
+      return;
+    }
+    var label = checked.parentNode.textContent.trim();
+    var name = trigger.getAttribute("aria-label") || "";
+    var student = name.slice("Status for ".length).split(":")[0];
+
+    trigger.textContent = label;
+    trigger.className = "status-menu__trigger chip chip--" + (checked.dataset.chipKey || "neutral");
+    trigger.setAttribute("aria-label", "Status for " + student + ": " + label + ". Change status.");
+  }
+
+  function selectStatus(row, value) {
+    Array.prototype.forEach.call(statusRadios(row), function (radio) {
+      radio.checked = radio.value === value;
+    });
+    syncTrigger(row);
+  }
+
+  if (registerForm) {
+    var stamp = registerForm.getAttribute("data-arrival-stamp") || "";
+    var rows = registerForm.querySelectorAll("[data-roster-row]");
+
+    Array.prototype.forEach.call(rows, function (row) {
+      var check = row.querySelector(".roster-check__input");
+      var arrival = row.querySelector(".roster-time");
+
+      if (check && arrival) {
+        check.addEventListener("change", function () {
+          if (check.checked) {
+            if (!arrival.value) {
+              arrival.value = stamp;
+            }
+            selectStatus(row, "PRESENT");
+          } else {
+            arrival.value = "";
+            selectStatus(row, "ABSENT");
+          }
+        });
+      }
+
+      Array.prototype.forEach.call(statusRadios(row), function (radio) {
+        radio.addEventListener("change", function () {
+          syncTrigger(row);
+          var menu = row.querySelector(".status-menu");
+          if (menu) {
+            menu.open = false;
+          }
+          if (check) {
+            check.checked = radio.value === "PRESENT" || radio.value === "LATE";
+          }
+        });
+      });
+    });
+
+    var menus = registerForm.querySelectorAll(".status-menu");
+    Array.prototype.forEach.call(menus, function (menu) {
+      menu.addEventListener("toggle", function () {
+        if (!menu.open) {
+          return;
+        }
+        Array.prototype.forEach.call(menus, function (other) {
+          if (other !== menu) {
+            other.open = false;
+          }
+        });
+      });
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") {
+        return;
+      }
+      Array.prototype.forEach.call(menus, function (menu) {
+        if (menu.open) {
+          menu.open = false;
+          var trigger = menu.querySelector("[data-status-trigger]");
+          if (trigger) {
+            trigger.focus();
+          }
+        }
+      });
+    });
+  }
 })();

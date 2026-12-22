@@ -12,9 +12,15 @@ Context:
   toolbar_filters  list of {name, value, label, all_label, options}
 Optional:
   toolbar_export_url, toolbar_export_label
+  toolbar_hidden  list of {name, value} carried through the GET, so a screen
+                  that searches inside a selected record (the attendance
+                  register's roster) does not lose the record on submit
 {% endcomment %}
 <div class="toolbar">
   <form class="toolbar__form" method="get" action="{{ toolbar_action }}" data-toolbar>
+    {% for hidden in toolbar_hidden %}
+      <input type="hidden" name="{{ hidden.name }}" value="{{ hidden.value }}">
+    {% endfor %}
     {% if toolbar_search %}
       <div class="toolbar__search">
         <label class="visually-hidden" for="toolbar-{{ toolbar_search.name }}">

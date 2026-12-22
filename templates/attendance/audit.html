@@ -1,0 +1,94 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Register audit history -- no screenshot exists for this screen.
+
+Design doc decision 11 requires a screen with no screenshot to introduce no
+new visual language, so this is the shared page header, panel, data table and
+status chip only. It is reached from the lecturer profile's "View audit
+history" action (UI_Design/lecturerProfile.png).
+
+AGENTS.md section 10.5 writes exactly one audit row per save that changed
+something; this is the list those rows exist for, and each row names what it
+changed.
+{% endcomment %}
+{% load format_tags ui_tags %}
+
+{% block page_header %}
+  {% include "components/page_header.html" with action_label="Back to profile" action_url=profile_url %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__header">
+      <h2 class="panel__title">Register saves</h2>
+      {% include "components/status_chip.html" with chip_key="blue" chip_label=save_count_label %}
+    </div>
+
+    {% if audits %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="visually-hidden">Every attendance register this staff member has saved, newest first, with the rows each save changed.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Saved at</th>
+              <th scope="col">Course</th>
+              <th scope="col">Session date</th>
+              <th scope="col">Rows changed</th>
+              <th scope="col">Change detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for audit in audits %}
+              <tr>
+                <th scope="row" class="data-table__strong">
+                  {{ audit.saved_at|academic_date }} &middot; {{ audit.saved_at|clock }}
+                </th>
+                <td>{{ audit.session.course.code }} &middot; {{ audit.session.course.title }}</td>
+                <td>{{ audit.session.session_date|academic_date }} &middot; {{ audit.session.time_display }}</td>
+                <td class="data-table__strong">{{ audit.rows_changed }}</td>
+                <td>
+                  <details class="row-menu audit-detail">
+                    <summary class="btn btn--link">
+                      Show {{ audit.change_detail|length }} change{{ audit.change_detail|length|pluralize }}
+                      <span class="visually-hidden">
+                        from the save of {{ audit.session.course.code }} on {{ audit.session.session_date|academic_date }}
+                      </span>
+                    </summary>
+                    <ul class="audit-detail__list">
+                      {% for change in audit.change_detail %}
+                        <li>
+                          <strong>{{ change.student }}</strong> ({{ change.student_id }})
+                          &middot; {{ change.field|capfirst }}:
+                          {{ change.from|default:"—" }} &rarr; {{ change.to|default:"—" }}
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  </details>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj %}
+        <p class="table-summary">
+          <span>Showing {{ page_obj|page_range_start }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} save{{ page_obj.paginator.count|pluralize }} &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_previous or page_obj.has_next %}
+            <span class="table-summary__nav">
+              {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{{ request.GET|query_without_page }}">Previous</a>
+              {% endif %}
+              {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{{ request.GET|query_without_page }}">Next</a>
+              {% endif %}
+            </span>
+          {% endif %}
+        </p>
+      {% endif %}
+
+    {% else %}
+      {% include "components/empty_state.html" with empty_title="No register saves yet" empty_body="This account has not saved an attendance register. A row appears here each time a save changes something; a save that changes nothing is deliberately not recorded." empty_action_label="Open the register" empty_action_url=register_home_url %}
+    {% endif %}
+  </section>
+{% endblock %}
