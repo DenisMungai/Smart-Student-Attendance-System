@@ -164,8 +164,12 @@ def test_joyce_muthoni_matches_the_profile_screenshot(seeded):
 
 @pytest.mark.django_db
 def test_the_intake_spans_every_programme_and_year_group(seeded):
-    assert Student.objects.values("programme").distinct().count() == 5
-    assert sorted(Student.objects.values_list("year_of_study", flat=True).distinct()) == [
+    # order_by() clears Student.Meta.ordering. Without it the ordering field
+    # joins the SELECT and every row counts as distinct.
+    assert Student.objects.order_by().values("programme").distinct().count() == 5
+    assert sorted(
+        Student.objects.order_by().values_list("year_of_study", flat=True).distinct()
+    ) == [
         1,
         2,
         3,
