@@ -166,15 +166,16 @@ def test_no_match_shows_the_empty_state_with_a_reset(client, signed_in, student_
 
 
 @pytest.mark.django_db
-def test_a_lecturer_sees_an_empty_directory_explaining_step_five(
+def test_a_lecturer_sees_only_students_enrolled_on_their_own_courses(
     client, signed_in, student_factory
 ):
+    """Step 5 made the scope real; the empty state now explains enrolment."""
     signed_in(LECTURER)
     student_factory(full_name="Joyce Muthoni")
     content = client.get(reverse("students")).content.decode()
 
     assert "Joyce Muthoni" not in content
-    assert "build-order step 5" in content
+    assert "No students are linked to your courses yet" in content
 
 
 @pytest.mark.django_db

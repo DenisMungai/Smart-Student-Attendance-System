@@ -1,0 +1,72 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Create / edit course -- UI_Design/courseCreate.png, UI spec 6.7.
+
+Two columns in the screenshot's order: Course code, Course title, Assigned
+lecturer, Class venue, Class date, Semester, Starting time, Ending time,
+Academic year, Expected enrollment. Every field is a Django ModelForm field;
+none is hand-built (AGENTS.md section 14).
+
+The screenshot's header "Create course" button is the same submit as the
+footer's, wired with `form=` rather than duplicated as a second action.
+
+The time inputs render 24-hour against the screenshot's `08:00 AM`: the UI
+spec records the screenshot set as internally inconsistent and design doc
+decision 3 chooses 24-hour system-wide.
+{% endcomment %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <span class="page-header__eyebrow">{{ page_eyebrow }}</span>
+      <h1 class="page-header__title">{{ page_title }}</h1>
+      <p class="page-header__supporting">{{ page_supporting }}</p>
+    </div>
+    <div class="page-header__action">
+      <button type="submit" class="btn btn--primary" form="course-form">{{ submit_label }}</button>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__body">
+      {% if form.errors %}
+        <div class="alert alert--error" role="alert">
+          <span>
+            This course was not saved. Correct the
+            {{ form.errors|length }} highlighted field{{ form.errors|length|pluralize }} below and submit again.
+          </span>
+        </div>
+      {% endif %}
+
+      <form id="course-form" method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="form-grid">
+          {% include "components/form_field.html" with field=form.code %}
+          {% include "components/form_field.html" with field=form.title %}
+          {% include "components/form_field.html" with field=form.lecturer %}
+          {% include "components/form_field.html" with field=form.venue %}
+          {% include "components/form_field.html" with field=form.class_date %}
+          {% include "components/form_field.html" with field=form.semester %}
+          {% include "components/form_field.html" with field=form.start_time %}
+          {% include "components/form_field.html" with field=form.end_time %}
+          {% include "components/form_field.html" with field=form.academic_year %}
+          {% include "components/form_field.html" with field=form.expected_enrollment %}
+        </div>
+
+        <p class="notice">{{ form_notice }}</p>
+
+        {% comment %}
+        A real `type="reset"`, not a link away: the screenshot's Reset clears
+        the fields, and a native reset does that with no JavaScript.
+        {% endcomment %}
+        <div class="form-footer">
+          <button type="reset" class="btn btn--secondary">Reset</button>
+          <button type="submit" class="btn btn--primary">{{ submit_label }}</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

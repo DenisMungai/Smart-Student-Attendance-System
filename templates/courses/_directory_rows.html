@@ -1,0 +1,21 @@
+{% comment %}
+One row per course. Every value is computed before the template sees it: the
+schedule string is `Course.schedule_display`, the enrolled count is annotated
+from real `Enrollment` rows, and the status chip comes from
+`core.services.session_planner.session_state`.
+{% endcomment %}
+{% for row in rows %}
+  <tr>
+    <th scope="row" class="data-table__strong">
+      <a class="data-table__link" href="{{ row.course.get_absolute_url }}">{{ row.course.code }}</a>
+    </th>
+    <td>{{ row.course.title }}</td>
+    <td>{{ row.course.lecturer_display }}</td>
+    <td>{{ row.course.venue }}</td>
+    <td>{{ row.course.schedule_display }}</td>
+    <td class="data-table__num">{{ row.enrolled }}</td>
+    <td>
+      {% include "components/status_chip.html" with chip_key=row.state.key chip_label=row.state.label %}
+    </td>
+  </tr>
+{% endfor %}

@@ -26,8 +26,41 @@ def test_an_unscoped_role_sees_every_student(student_factory):
 
 
 @pytest.mark.django_db
-def test_a_scoped_role_sees_nothing_until_enrolment_exists(student_factory):
-    """Decision 1: an unimplemented scope defaults to empty, never to all."""
+def test_a_scoped_role_sees_the_students_enrolled_on_their_courses(
+    student_factory, course, lecturer
+):
+    """Step 5 made the lecturer scope real: it is no longer an empty queryset."""
+    from apps.academics.models import Enrollment
+
+    mine = student_factory()
+    student_factory()
+    Enrollment.objects.create(course=course, student=mine)
+
+    assert list(directory.visible_students(lecturer, own_scoped=True)) == [mine]
+
+
+@pytest.mark.django_db
+def test_a_scoped_role_with_no_enrolled_students_sees_nothing(student_factory, lecturer):
+    student_factory()
+    assert directory.visible_students(lecturer, own_scoped=True).count() == 0
+
+
+@pytest.mark.django_db
+def test_a_student_on_two_of_a_lecturers_courses_is_one_row(
+    student_factory, course_factory, lecturer
+):
+    from apps.academics.models import Enrollment
+
+    student = student_factory()
+    for _ in range(2):
+        Enrollment.objects.create(course=course_factory(lecturer=lecturer), student=student)
+
+    assert directory.visible_students(lecturer, own_scoped=True).count() == 1
+
+
+@pytest.mark.django_db
+def test_a_scope_with_no_user_still_defaults_to_empty(student_factory):
+    """The insecure default would be to show everything."""
     student_factory()
     assert directory.visible_students(own_scoped=True).count() == 0
 

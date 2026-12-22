@@ -176,12 +176,17 @@ Django apps, each owning its entities:
 - **`Programme`** — name, code, `department` FK.
 - **`AcademicYear`** — label (`2026/27`), start, end, `is_current`.
 - **`Semester`** — `academic_year` FK, label (`Semester I`), start, end, `is_current`.
-- **`Course`** — `code` (`CSC 214`), `title`, `lecturer` FK → StaffUser
-  (limited to `role=LECTURER`), `department` FK, `semester` FK, `venue`,
-  `weekday`, `start_time`, `end_time`, `is_active`. Brief C: code, title,
-  assigned lecturer, venue, semester, academic year. The recurrence fields
-  produce the `Mon · 10:00–12:00` schedule string in `courses.png` and drive
-  session generation (decision 10).
+- **`Course`** — `code` (`CSC 214`, unique), `slug` (`csc-214`, unique,
+  derived from the code in `save()` because the code contains a space and the
+  URL must not), `title`, `lecturer` FK → StaffUser (limited to
+  `role=LECTURER`), `department` FK (derived from the lecturer in `save()`:
+  `courseCreate.png` has no department field), `semester` FK, `venue`,
+  `weekday`, `start_time`, `end_time`, `expected_enrollment` (nullable; the
+  planning figure the create form collects, never what the directory's
+  `Enrolled` column shows), `is_active`. Brief C: code, title, assigned
+  lecturer, venue, semester, academic year. The recurrence fields produce the
+  `Mon · 10:00–12:00` schedule string in `courses.png` and drive session
+  generation (decision 10).
 - **`ClassSession`** — `course` FK, `session_date`, `start_time`, `end_time`,
   `venue` (defaults from course), `status`
   (`SCHEDULED` | `LIVE` | `COMPLETED` | `CANCELLED`). Brief C: class date,
@@ -464,7 +469,15 @@ tested without HTTP. Templates display; they do not calculate.
    singleton, seed command.
 3. **Students** — directory, registration, profile. (Brief A)
 4. **Lecturers** — directory, creation, profile. (Brief B)
-5. **Courses and sessions** — directory, creation. (Brief C)
+5. **Courses and sessions** — directory, creation, detail. (Brief C)
+
+**Steps 4 and 5 were built in the reverse order.** All three lecturer screens
+read `Course` — the directory's "Assigned courses" count, the profile's
+assigned-courses table and the create form's multi-select — while `Course`
+needs nothing from the lecturer screens, because `Course.lecturer` is an FK to
+`StaffUser`, which step 1 delivered. The dependency runs one way only, so
+courses shipped first. Step 5 also implements the lecturer own-scoping that
+`core/services/student_directory.visible_students` had deferred.
 6. **Attendance register** — the operational screen, with audit. (Brief D)
 7. **Analysis and warnings** — metrics, meters, donut, thresholds. (Brief E)
 8. **Reports** — generation, preview, archive, PDF/XLSX/CSV. (Brief G)

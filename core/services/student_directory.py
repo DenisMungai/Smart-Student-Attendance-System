@@ -10,10 +10,12 @@ Two decisions are worth stating:
   "Good standing" and "Monitor" is `SystemPolicy.at_risk_threshold`; the
   boundary between "Monitor" and "Warning issued" is the second warning stage.
   A bare 75 anywhere in attendance logic is a defect (AGENTS.md section 10.4).
-* **A lecturer sees nothing until step 5.** The matrix scopes a lecturer to
-  "courses the user is assigned to", and `Course` and `Enrollment` do not
-  exist yet. Defaulting an unimplemented scope to *show everything* would be
-  the insecure default, so the queryset is empty and the screen says why.
+* **A lecturer sees the students enrolled on their own courses.** The matrix
+  scopes a lecturer to "courses the user is assigned to"; step 5 delivered
+  `Course` and `Enrollment`, so that scope is now a real filter rather than an
+  empty queryset. Scoping is applied here, in the queryset, never in the
+  template (AGENTS.md section 11), and a scope with no user still resolves to
+  nothing rather than to everything.
 """
 
 from __future__ import annotations
@@ -60,16 +62,25 @@ class DirectoryRow:
         return f"{round(self.percentage)}%"
 
 
-def visible_students(*, own_scoped: bool) -> QuerySet[Student]:
+def visible_students(user: object = None, *, own_scoped: bool) -> QuerySet[Student]:
     """The base queryset for this user, scoped but not yet filtered.
+
+    A lecturer is narrowed to the students enrolled on the courses they are
+    assigned to. `distinct()` matters: a student on two of the lecturer's
+    courses is one row in the directory, not two.
 
     `select_related` is not optional: the table renders programme and
     department for every row, and an N+1 on a directory table is a defect
     (AGENTS.md section 18).
     """
-    if own_scoped:
-        return Student.objects.none()
-    return Student.objects.select_related("programme", "department")
+    base = Student.objects.select_related("programme", "department")
+    if not own_scoped:
+        return base
+    if user is None:
+        # An unidentified scoped caller sees nothing: the insecure default
+        # would be to show everything.
+        return base.none()
+    return base.filter(enrollments__course__lecturer=user).distinct()
 
 
 def active_students(queryset: QuerySet[Student]) -> QuerySet[Student]:

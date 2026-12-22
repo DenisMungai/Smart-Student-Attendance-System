@@ -1,0 +1,59 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Course detail -- no screenshot exists. Design doc decision 11 requires it to
+introduce no new visual language, so it is built from `page_header`, `panel`,
+`detail-grid`, `metric_card`, `data_table`, `person_cell` and `status_chip`
+only, all of which already exist in templates/components/.
+{% endcomment %}
+
+{% block page_header %}
+  {% if can_manage %}
+    {% include "components/page_header.html" with action_label="Edit course" action_url=edit_url %}
+  {% else %}
+    {% include "components/page_header.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="detail-grid">
+    {% include "components/metric_card.html" with metric_label="Course code" metric_value=course.code %}
+    {% include "components/metric_card.html" with metric_label="Title" metric_value=course.title %}
+    {% include "components/metric_card.html" with metric_label="Lecturer" metric_value=course.lecturer_display %}
+    {% include "components/metric_card.html" with metric_label="Venue" metric_value=course.venue %}
+    {% include "components/metric_card.html" with metric_label="Schedule" metric_value=course.schedule_display %}
+    {% include "components/metric_card.html" with metric_label="Semester" metric_value=course.semester %}
+  </div>
+
+  {% include "courses/_sessions.html" %}
+  {% include "courses/_enrolment.html" %}
+
+  {% if can_manage and course.is_active %}
+    <section class="panel">
+      <div class="panel__header">
+        <h2 class="panel__title">Deactivate course</h2>
+      </div>
+      <div class="panel__body">
+        <p class="field__help">
+          Deactivating removes {{ course.code }} from the active course directory.
+          Every class session and enrolment is kept, and nothing is deleted.
+        </p>
+        <p>
+          <a class="btn btn--danger" href="{% url 'course_deactivate' course.slug %}">
+            Deactivate {{ course.code }}
+          </a>
+        </p>
+      </div>
+    </section>
+  {% elif not course.is_active %}
+    <section class="panel">
+      <div class="panel__body">
+        <div class="alert" role="status">
+          <span>
+            {{ course.code }} is deactivated. It no longer appears in the active course
+            directory; its class sessions and enrolments are retained in full.
+          </span>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Courses & class sessions -- UI_Design/courses.png, UI spec 6.7.
+
+`Import timetable` is absent by design: it has no specified behaviour and no
+backing model, and AGENTS.md section 9.8 lists it as a sanctioned removal. The
+toolbar's right-hand slot stays empty rather than gaining an invented export,
+because the screenshot shows none and section 18 forbids unrequested features.
+{% endcomment %}
+{% load ui_tags %}
+
+{% block page_header %}
+  {% if can_manage %}
+    {% include "components/page_header.html" with action_label="+ Create class" action_url=add_url %}
+  {% else %}
+    {% include "components/page_header.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    {% include "components/table_toolbar.html" %}
+
+    {% if rows %}
+      {% include "components/data_table.html" with table_caption="Course units for the current semester, with lecturer, venue, weekly schedule, enrolled students and the state of the next class." table_head_template="courses/_directory_head.html" table_body_template="courses/_directory_rows.html" %}
+
+      <p class="table-summary">
+        <span>Showing {{ page_obj|page_range_start }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} course{{ page_obj.paginator.count|pluralize }} &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_previous or page_obj.has_next %}
+          <span class="table-summary__nav">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}{{ request.GET|query_without_page }}">Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{{ request.GET|query_without_page }}">Next</a>
+            {% endif %}
+          </span>
+        {% endif %}
+      </p>
+
+    {% elif is_filtered %}
+      {% include "components/empty_state.html" with empty_title="No courses match these filters" empty_body="Nothing in the timetable matches the search, semester and department you applied. Reset them to see every active course unit again." empty_action_label="Reset filters" empty_action_url=reset_url %}
+
+    {% elif lecturer_scoped %}
+      {% include "components/empty_state.html" with empty_title="No courses are assigned to you yet" empty_body="A lecturer sees the course units they are assigned to teach. Ask the registry or the timetable officer to assign you to a course." %}
+
+    {% else %}
+      {% include "components/empty_state.html" with empty_title="No course units are active yet" empty_body="The timetable has no active course units. Create the first course, or run the seed command to load the demo timetable." empty_action_label="+ Create class" empty_action_url=add_url %}
+    {% endif %}
+  </section>
+{% endblock %}

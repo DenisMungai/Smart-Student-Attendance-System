@@ -38,7 +38,7 @@ stays, because it has a real implementation.
       </p>
 
     {% elif lecturer_scoped %}
-      {% include "components/empty_state.html" with empty_title="No students are linked to your courses yet" empty_body="A lecturer sees the students enrolled on the courses they teach. Courses and enrolment are delivered at build-order step 5; until then this list is deliberately empty rather than showing the whole registry." %}
+      {% include "components/empty_state.html" with empty_title="No students are linked to your courses yet" empty_body="A lecturer sees the students enrolled on the courses they teach. No one is enrolled on your courses yet, so this list is deliberately empty rather than showing the whole registry." %}
 
     {% elif is_filtered %}
       {% include "components/empty_state.html" with empty_title="No students match these filters" empty_body="Nothing in the registry matches the search and filters you applied. Reset them to see the full directory again." empty_action_label="Reset filters" empty_action_url=reset_url %}

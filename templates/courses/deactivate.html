@@ -1,0 +1,21 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Deactivation confirmation (UI spec 8, AGENTS.md section 15).
+
+A page rather than an overlay, for the same reasons as the student archive
+screen: it works without JavaScript, has its own URL a keyboard user can
+reach, and states the consequence in full before anything changes.
+Deactivating sets a flag; it never deletes a session or an enrolment.
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__body">
+      {% include "components/confirm_dialog.html" with confirm_title=confirm_title confirm_body=confirm_body confirm_detail=confirm_detail confirm_action_url=confirm_action_url confirm_label="Deactivate course" confirm_cancel_url=cancel_url confirm_cancel_label="Keep course active" %}
+    </div>
+  </section>
+{% endblock %}

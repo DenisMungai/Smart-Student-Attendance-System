@@ -1601,6 +1601,60 @@ summary:focus-visible,
 }
 
 /* ===================================================================== */
+/* Courses and class sessions (UI_Design/courses.png, courseCreate.png)   */
+/* ===================================================================== */
+
+/* The course code cell is a link to the detail page; it keeps the table's
+   weight rather than reading as body copy. */
+.data-table__link {
+  color: var(--navy-900);
+  font-weight: var(--weight-label);
+  text-decoration: none;
+}
+
+.data-table__link:hover {
+  text-decoration: underline;
+}
+
+/* The quiet count beside a panel heading ("17 scheduled"). */
+.panel__count {
+  font-size: var(--text-11);
+  font-weight: var(--weight-label);
+  color: var(--muted-600);
+}
+
+/* A control and its action on one line, at the foot of a panel: the
+   "+ Create class" date and the "Add to course" student picker. */
+.inline-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  border-top: var(--border-hairline) solid var(--line-200);
+}
+
+.inline-form .field {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.field__multiselect {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--paper-0);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--text-12);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-control);
+}
+
+.field--invalid .field__multiselect {
+  border-color: var(--oxblood-600);
+}
+
+/* ===================================================================== */
 /* Responsive additions (UI spec 7)                                       */
 /* ===================================================================== */
 
@@ -1648,5 +1702,10 @@ summary:focus-visible,
 
   .confirm__actions {
     flex-direction: column;
+  }
+
+  .inline-form {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

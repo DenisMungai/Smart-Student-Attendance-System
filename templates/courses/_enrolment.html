@@ -1,0 +1,62 @@
+{% comment %}
+The course roster -- the "Manage enrolment" panel AGENTS.md section 9.8 adds,
+because an enrolled count and a register roster have no other origin.
+
+Built from the shared panel, data table and person cell only. Every remove
+control names the student and the course, never a bare "Remove"
+(AGENTS.md section 16).
+{% endcomment %}
+<section class="panel">
+  <div class="panel__header">
+    <h2 class="panel__title">Manage enrolment</h2>
+    {% include "components/status_chip.html" with chip_key="blue" chip_label=enrolled_label %}
+  </div>
+
+  {% if enrollments %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Students enrolled on this course, with their student ID and programme.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Student</th>
+            <th scope="col">Student ID</th>
+            <th scope="col">Programme</th>
+            {% if can_manage %}<th scope="col"><span class="visually-hidden">Enrolment actions</span></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for enrollment in enrollments %}
+            <tr>
+              <th scope="row" class="data-table__person">
+                {% include "components/person_cell.html" with person_initials=enrollment.student.initials person_name=enrollment.student.full_name person_url=enrollment.student.get_absolute_url person_photo=enrollment.student.photo_url %}
+              </th>
+              <td>{{ enrollment.student.student_id }}</td>
+              <td>{{ enrollment.student.programme.name }}</td>
+              {% if can_manage %}
+                <td class="data-table__actions">
+                  <form method="post" action="{% url 'course_enrolment' course.slug %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="remove" value="{{ enrollment.student.student_id }}">
+                    <button type="submit" class="btn btn--link">
+                      Remove<span class="visually-hidden"> {{ enrollment.student.full_name }} from {{ course.code }}</span>
+                    </button>
+                  </form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with empty_title="No students are enrolled yet" empty_body="The enrolled count on the directory, and the roster on the attendance register, both come from this list. Add the first students below." %}
+  {% endif %}
+
+  {% if can_manage %}
+    <form class="panel__body inline-form" method="post" action="{% url 'course_enrolment' course.slug %}">
+      {% csrf_token %}
+      {% include "components/form_field.html" with field=enrolment_form.students %}
+      <button type="submit" class="btn btn--secondary">Add to course</button>
+    </form>
+  {% endif %}
+</section>

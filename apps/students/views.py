@@ -77,8 +77,15 @@ class StudentScreenMixin(RoleRequiredMixin):
         return context
 
     def scoped_students(self):
-        """Every student this user may see, before filtering."""
-        return student_directory.visible_students(own_scoped=self.is_own_scoped())
+        """Every student this user may see, before filtering.
+
+        The user goes in because a lecturer's scope is "the students enrolled
+        on my courses" -- the service resolves that; the view only supplies
+        who is asking.
+        """
+        return student_directory.visible_students(
+            self.request.user, own_scoped=self.is_own_scoped()
+        )
 
     def can_manage(self) -> bool:
         """Whether to offer register, edit and archive. Never the only guard."""

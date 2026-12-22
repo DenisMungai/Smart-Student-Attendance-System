@@ -4,10 +4,17 @@ Seed data lives in a management command, never in a migration (AGENTS.md
 section 8), so a reviewer can re-run it, read it, and change it without
 rewriting history.
 
-The command is idempotent: every row goes through `get_or_create`, and the
-summary distinguishes what it created from what was already there. Later
-build-order steps extend this same command — students at step 3, courses and
-sessions at step 5 — rather than adding parallel ones.
+The command is idempotent: every row goes through `get_or_create` (or, for
+the session series, a generator whose unique constraint makes a second run a
+no-op), and the summary distinguishes what it created from what was already
+there. Later build-order steps extend this same command rather than adding
+parallel ones.
+
+The semester window is anchored to today rather than hard-coded. A fixed
+Sep–Dec 2026 window has already elapsed, so every seeded session would read
+"Completed" and the screenshot's "Upcoming" chip would be unreachable on a
+fresh database. Nothing is faked by anchoring it: the chips become reachable
+because the sessions genuinely are past, current and future.
 
 Scale is demo-sized on purpose (design doc decision 9). Named records match the
 screenshots exactly; headline magnitudes do not, and that is an accepted
@@ -19,7 +26,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -27,11 +34,20 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.academics.models import AcademicYear, Department, Programme, Semester
+from apps.academics.models import (
+    AcademicYear,
+    Course,
+    Department,
+    Enrollment,
+    Programme,
+    Semester,
+)
 from apps.policy.models import SystemPolicy
 from apps.students.models import Student
 from core.services.academic_calendar import set_current_semester
+from core.services.session_planner import generate_sessions
 
+from ._course_seed import COURSES, roster_for
 from ._student_seed import student_intake
 
 logger = logging.getLogger(__name__)
@@ -56,7 +72,21 @@ PROGRAMMES: list[tuple[str, str, str]] = [
 ]
 
 ACADEMIC_YEAR = ("2026/27", date(2026, 9, 1), date(2027, 8, 31))
-SEMESTER = ("Semester I", date(2026, 9, 7), date(2026, 12, 18))
+
+#: The labels are fixed -- tests and the shell footer assert them. The dates
+#: are computed in `semester_window()` so the demo always has past, current
+#: and future sessions.
+SEMESTER_LABEL = "Semester I"
+WEEKS_ALREADY_TAUGHT = 10
+WEEKS_STILL_TO_TEACH = 6
+
+
+def semester_window(today: date) -> tuple[date, date]:
+    """The semester runs from a Monday ten weeks back to a Friday six ahead."""
+    monday = today - timedelta(days=today.weekday() + WEEKS_ALREADY_TAUGHT * 7)
+    friday = today + timedelta(days=(4 - today.weekday()) + WEEKS_STILL_TO_TEACH * 7)
+    return monday, friday
+
 
 #: Staff IDs and emails are transcribed from lecturers.png and settings.png.
 STAFF: list[dict[str, Any]] = [
@@ -164,6 +194,7 @@ class Command(BaseCommand):
         self._seed_policy(tally)
         self._seed_staff(tally, departments, password)
         self._seed_students(tally, programmes)
+        self._seed_courses(tally, semester)
 
         set_current_semester(semester)
 
@@ -209,13 +240,28 @@ class Command(BaseCommand):
         )
         tally.record("academic years", created)
 
-        semester_label, semester_start, semester_end = SEMESTER
+        today = timezone.localdate()
+        semester_start, semester_end = semester_window(today)
         semester, created = Semester.objects.get_or_create(
             academic_year=year,
-            label=semester_label,
+            label=SEMESTER_LABEL,
             defaults={"start_date": semester_start, "end_date": semester_end},
         )
         tally.record("semesters", created)
+
+        # A semester seeded earlier can have elapsed since. Re-anchoring it
+        # once keeps the demo honest -- "Upcoming" is unreachable in a window
+        # that is wholly in the past -- and is still idempotent, because the
+        # re-anchored window has not elapsed when the command next runs.
+        if not created and semester.end_date < today:
+            semester.start_date = min(semester.start_date, semester_start)
+            semester.end_date = semester_end
+            semester.save(update_fields=["start_date", "end_date"])
+            logger.info("Semester window re-anchored to %s - %s", semester.start_date, semester_end)
+            self.stdout.write(
+                f"Semester window re-anchored to {semester.start_date} - {semester_end}; "
+                "the previous window had already elapsed."
+            )
         return semester
 
     def _seed_policy(self, tally: SeedTally) -> None:
@@ -277,3 +323,58 @@ class Command(BaseCommand):
                     created_at=timezone.make_aware(datetime.combine(spec.registered_on, time(9, 0)))
                 )
             tally.record("students", created)
+
+    def _seed_courses(self, tally: SeedTally, semester: Semester) -> None:
+        """The six demo course units, their session series and their rosters.
+
+        `department` is not passed: `Course.save()` derives it from the
+        assigned lecturer, exactly as the create form does.
+        """
+        User = get_user_model()
+        lecturers = {staff.staff_id: staff for staff in User.objects.filter(role="LECTURER")}
+        student_ids = list(Student.objects.values_list("student_id", flat=True))
+        students = {student.student_id: student for student in Student.objects.all()}
+
+        for spec in COURSES:
+            lecturer = lecturers[spec.lecturer_staff_id]
+            course, created = Course.objects.get_or_create(
+                code=spec.code,
+                defaults={
+                    "title": spec.title,
+                    "lecturer": lecturer,
+                    "department": lecturer.department,
+                    "semester": semester,
+                    "venue": spec.venue,
+                    "weekday": spec.weekday,
+                    "start_time": spec.start_time,
+                    "end_time": spec.end_time,
+                    "expected_enrollment": spec.expected_enrollment,
+                },
+            )
+            tally.record("courses", created)
+            self._seed_sessions(tally, course)
+            self._seed_enrolment(tally, course, spec, student_ids, students)
+
+    def _seed_sessions(self, tally: SeedTally, course: Course) -> None:
+        """One session a week to the semester end. A second run adds none."""
+        before = course.sessions.count()
+        created = generate_sessions(course)
+        for _ in range(created):
+            tally.record("class sessions", True)
+        for _ in range(before):
+            tally.record("class sessions", False)
+
+    def _seed_enrolment(
+        self,
+        tally: SeedTally,
+        course: Course,
+        spec: Any,
+        student_ids: list[str],
+        students: dict[str, Student],
+    ) -> None:
+        for student_id in roster_for(spec, student_ids):
+            _, created = Enrollment.objects.get_or_create(
+                course=course,
+                student=students[student_id],
+            )
+            tally.record("enrolments", created)

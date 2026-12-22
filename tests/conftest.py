@@ -104,3 +104,66 @@ def student_factory(db, reference_data):
 @pytest.fixture
 def student(student_factory):
     return student_factory(full_name="Joyce Muthoni", student_id="STU-2023-0148")
+
+
+@pytest.fixture
+def lecturer(staff_factory, reference_data):
+    """A lecturer with a department, which `Course.save()` derives from."""
+    return staff_factory(
+        role="LECTURER",
+        full_name="Elias Mwangi",
+        title="Dr.",
+        department=reference_data["department"],
+    )
+
+
+@pytest.fixture
+def teaching_period(db, current_period):
+    """A semester window around today, so sessions can be past and future.
+
+    `current_period` is fixed in 2026 on purpose -- the shell footer asserts
+    its labels. Course tests need a window the clock is actually inside, so
+    this moves the same semester to straddle today.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    today = timezone.localdate()
+    current_period.start_date = today - timedelta(days=today.weekday() + 70)
+    current_period.end_date = today + timedelta(days=(4 - today.weekday()) + 42)
+    current_period.save(update_fields=["start_date", "end_date"])
+    return current_period
+
+
+@pytest.fixture
+def course_factory(db, teaching_period, lecturer):
+    """Creates a course, defaulting every field the form requires."""
+    from datetime import time
+
+    from apps.academics.models import Course
+
+    counter = {"n": 0}
+
+    def _make(**kwargs):
+        counter["n"] += 1
+        n = counter["n"]
+        defaults = {
+            "code": f"CSC {200 + n}",
+            "title": f"Course Number {n}",
+            "lecturer": lecturer,
+            "semester": teaching_period,
+            "venue": "LT 3",
+            "weekday": 0,
+            "start_time": time(10, 0),
+            "end_time": time(12, 0),
+        }
+        defaults.update(kwargs)
+        return Course.objects.create(**defaults)
+
+    return _make
+
+
+@pytest.fixture
+def course(course_factory):
+    return course_factory(code="CSC 214", title="Data Structures")

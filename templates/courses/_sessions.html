@@ -1,0 +1,53 @@
+{% comment %}
+The course's class session series.
+
+No screenshot exists for this surface, so it introduces no new visual
+language: it is the shared panel, the shared data table and the shared status
+chip (AGENTS.md section 9.8). Dates render `DD Month YYYY` and times 24-hour,
+through the same filters every other screen uses.
+{% endcomment %}
+{% load format_tags %}
+<section class="panel">
+  <div class="panel__header">
+    <h2 class="panel__title">Class sessions</h2>
+    {% if can_manage %}
+      <span class="panel__count">{{ sessions|length }} scheduled</span>
+    {% endif %}
+  </div>
+
+  {% if sessions %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Every class session generated for this course, with its date, time, venue and state.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Time</th>
+            <th scope="col">Venue</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for session, state in sessions %}
+            <tr>
+              <th scope="row" class="data-table__strong">{{ session.session_date|academic_date }}</th>
+              <td>{{ session.start_time|clock }}&ndash;{{ session.end_time|clock }}</td>
+              <td>{{ session.venue }}</td>
+              <td>{% include "components/status_chip.html" with chip_key=state.key chip_label=state.label %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with empty_title="No class sessions yet" empty_body="This course has no sessions in the current semester. Add a class below to generate one a week from that date to the end of the semester." %}
+  {% endif %}
+
+  {% if can_manage %}
+    <form class="panel__body inline-form" method="post" action="{% url 'course_session_add' course.slug %}">
+      {% csrf_token %}
+      {% include "components/form_field.html" with field=session_form.session_date %}
+      <button type="submit" class="btn btn--secondary">+ Create class</button>
+    </form>
+  {% endif %}
+</section>
