@@ -1,0 +1,20 @@
+{% comment %}
+Data table (UI spec 5.2). The surface, the scroll behaviour and the caption
+live here once; each screen supplies its own header and row templates so the
+column set stays with the screen that owns it.
+
+Headers are associated with their cells through `scope`, which each head
+template sets on every `th` (AGENTS.md section 16).
+
+Context:
+  table_caption       a sentence naming what the table lists (screen-reader only)
+  table_head_template
+  table_body_template
+{% endcomment %}
+<div class="table-wrap">
+  <table class="data-table">
+    <caption class="visually-hidden">{{ table_caption }}</caption>
+    <thead>{% include table_head_template %}</thead>
+    <tbody>{% include table_body_template %}</tbody>
+  </table>
+</div>

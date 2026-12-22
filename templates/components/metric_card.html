@@ -1,0 +1,12 @@
+{% comment %}
+Metric card (UI spec 5.2): an uppercase label above a single value, inside a
+bordered cell. The student profile's detail grid is six of these.
+
+Context: metric_label, metric_value
+Optional: metric_meta
+{% endcomment %}
+<div class="metric-card">
+  <span class="metric-card__label">{{ metric_label }}</span>
+  <span class="metric-card__value">{{ metric_value }}</span>
+  {% if metric_meta %}<span class="metric-card__meta">{{ metric_meta }}</span>{% endif %}
+</div>

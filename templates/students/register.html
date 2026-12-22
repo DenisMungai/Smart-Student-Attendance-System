@@ -1,0 +1,90 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Student registration -- UI_Design/register.png, UI spec 6.4.
+
+Two columns in the spec's order: Student ID, Year of study, Registration no.,
+Telephone, Full name, Email address, Programme, Department, then the
+photograph control. Every field is a Django ModelForm field; none is
+hand-built (AGENTS.md section 14).
+
+The screenshot's "Save student" header button is the same submit as the
+footer's; it is wired to the form below rather than duplicated as a second,
+differently-named action.
+{% endcomment %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <span class="page-header__eyebrow">{{ page_eyebrow }}</span>
+      <h1 class="page-header__title">{{ page_title }}</h1>
+      <p class="page-header__supporting">{{ page_supporting }}</p>
+    </div>
+    <div class="page-header__action">
+      <button type="submit" class="btn btn--primary" form="student-form">{{ submit_label }}</button>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__body">
+      {% if form.errors %}
+        <div class="alert alert--error" role="alert">
+          <span>
+            This record was not saved. Correct the
+            {{ form.errors|length }} highlighted field{{ form.errors|length|pluralize }} below and submit again.
+          </span>
+        </div>
+      {% endif %}
+
+      <p class="notice">
+        Required fields are marked with an asterisk. Verify the student&rsquo;s
+        identification documents before saving.
+      </p>
+
+      <form id="student-form" method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        <div class="form-grid">
+          {% include "components/form_field.html" with field=form.student_id %}
+          {% include "components/form_field.html" with field=form.year_of_study %}
+          {% include "components/form_field.html" with field=form.registration_number %}
+          {% include "components/form_field.html" with field=form.phone %}
+          {% include "components/form_field.html" with field=form.full_name %}
+          {% include "components/form_field.html" with field=form.email %}
+          {% include "components/form_field.html" with field=form.programme %}
+          {% include "components/form_field.html" with field=form.department %}
+        </div>
+
+        <div class="photo-upload{% if form.photograph.errors %} photo-upload--invalid{% endif %}">
+          <span class="field__label">{{ form.photograph.label }}</span>
+          <div class="photo-upload__row">
+            <span class="photo-upload__preview" aria-hidden="true">
+              {% if form.instance.photo_url %}
+                <img src="{{ form.instance.photo_url }}" alt="">
+              {% else %}
+                {{ form.instance.initials }}
+              {% endif %}
+            </span>
+            <label class="btn btn--secondary photo-upload__button" for="{{ form.photograph.id_for_label }}">
+              Upload photo
+            </label>
+            {{ form.photograph }}
+            <span class="photo-upload__constraint">{{ photo_constraint }}</span>
+          </div>
+          <p class="photo-upload__note">
+            A photograph is an identity aid only. It is not consent to facial
+            recognition, which is a separate, explicit step.
+          </p>
+          {% if form.photograph.errors %}
+            <ul class="field__errors">
+              {% for error in form.photograph.errors %}<li class="field__error">{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        {% include "components/form_footer.html" with submit_label=submit_label cancel_label="Cancel" cancel_url=cancel_url %}
+      </form>
+    </div>
+  </section>
+{% endblock %}

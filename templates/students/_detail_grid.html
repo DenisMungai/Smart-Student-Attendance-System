@@ -1,0 +1,13 @@
+{% comment %}
+The profile's six-cell detail grid (UI_Design/studentProfile.png). Each cell is
+the shared metric card: uppercase label, single value.
+{% endcomment %}
+{% load format_tags %}
+<div class="detail-grid">
+  {% include "components/metric_card.html" with metric_label="Registration no." metric_value=student.registration_number %}
+  {% include "components/metric_card.html" with metric_label="Department" metric_value=student.department.name %}
+  {% include "components/metric_card.html" with metric_label="Year of study" metric_value=student.year_label %}
+  {% include "components/metric_card.html" with metric_label="Telephone" metric_value=student.phone %}
+  {% include "components/metric_card.html" with metric_label="Email address" metric_value=student.email %}
+  {% include "components/metric_card.html" with metric_label="Registered" metric_value=student.created_at|academic_date %}
+</div>

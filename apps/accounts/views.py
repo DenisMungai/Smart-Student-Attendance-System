@@ -7,6 +7,8 @@ from typing import Any
 from django.contrib.auth.views import LoginView
 from django.views.generic import TemplateView
 
+from core.forms import focus_first_error
+
 from .forms import StaffAuthenticationForm
 
 
@@ -26,21 +28,13 @@ class StaffLoginView(LoginView):
         return response
 
     def form_invalid(self, form):
-        """Move autofocus to the first invalid field (UI spec 8)."""
-        self._focus_first_error(form)
-        return super().form_invalid(form)
+        """Move autofocus to the first invalid field (UI spec 8).
 
-    @staticmethod
-    def _focus_first_error(form) -> None:
-        focused = False
-        for name, field in form.fields.items():
-            field.widget.attrs.pop("autofocus", None)
-            if not focused and form.errors.get(name):
-                field.widget.attrs["autofocus"] = True
-                focused = True
-        if not focused:
-            # Only non-field errors: the email field keeps the focus.
-            form.fields["username"].widget.attrs["autofocus"] = True
+        With only non-field errors -- a wrong password pair -- the helper
+        falls back to the first field, which is the email.
+        """
+        focus_first_error(form)
+        return super().form_invalid(form)
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)

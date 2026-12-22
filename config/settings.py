@@ -35,7 +35,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.accounts",
     "apps.academics",
+    "apps.students",
     "apps.policy",
+    # Installed for its template tag libraries (core/templatetags/), which the
+    # shared components load. It owns no models.
+    "core",
 ]
 
 MIDDLEWARE = [

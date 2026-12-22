@@ -1,0 +1,14 @@
+{% comment %}
+Confirmation banners (UI spec 8). A success names the record and the action,
+and nothing dismisses it on a timer -- it stays until the next navigation, so
+it cannot disappear before it has been read.
+
+role="status" announces it without stealing focus.
+{% endcomment %}
+{% if messages %}
+  <div class="messages" role="status" aria-live="polite">
+    {% for message in messages %}
+      <p class="messages__item messages__item--{{ message.tags|default:'info' }}">{{ message }}</p>
+    {% endfor %}
+  </div>
+{% endif %}

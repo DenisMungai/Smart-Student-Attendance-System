@@ -1,0 +1,50 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Students directory -- UI_Design/students.png, UI spec 6.3.
+
+Import CSV is absent by design: it has no specified behaviour and no backing
+model, and AGENTS.md section 9.8 lists it as a sanctioned removal. Export
+stays, because it has a real implementation.
+{% endcomment %}
+{% load ui_tags %}
+
+{% block page_header %}
+  {% if can_manage %}
+    {% include "components/page_header.html" with action_label="+ Register student" action_url=register_url %}
+  {% else %}
+    {% include "components/page_header.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    {% include "components/table_toolbar.html" %}
+
+    {% if rows %}
+      {% include "components/data_table.html" with table_caption="Registered students, with programme, year of study and attendance standing." table_head_template="students/_directory_head.html" table_body_template="students/_directory_rows.html" %}
+
+      <p class="table-summary">
+        <span>Showing {{ page_obj|page_range_start }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} student{{ page_obj.paginator.count|pluralize }} &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_previous or page_obj.has_next %}
+          <span class="table-summary__nav">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}{{ request.GET|query_without_page }}">Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{{ request.GET|query_without_page }}">Next</a>
+            {% endif %}
+          </span>
+        {% endif %}
+      </p>
+
+    {% elif lecturer_scoped %}
+      {% include "components/empty_state.html" with empty_title="No students are linked to your courses yet" empty_body="A lecturer sees the students enrolled on the courses they teach. Courses and enrolment are delivered at build-order step 5; until then this list is deliberately empty rather than showing the whole registry." %}
+
+    {% elif is_filtered %}
+      {% include "components/empty_state.html" with empty_title="No students match these filters" empty_body="Nothing in the registry matches the search and filters you applied. Reset them to see the full directory again." empty_action_label="Reset filters" empty_action_url=reset_url %}
+
+    {% else %}
+      {% include "components/empty_state.html" with empty_title="No students are registered yet" empty_body="The registry has no active student records. Register the first student, or run the seed command to load the demo intake." empty_action_label="Register student" empty_action_url=register_url %}
+    {% endif %}
+  </section>
+{% endblock %}

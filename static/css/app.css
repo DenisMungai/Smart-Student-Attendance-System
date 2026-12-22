@@ -972,3 +972,681 @@ summary:focus-visible,
     transition-duration: 0ms !important;
   }
 }
+
+/* ===================================================================== */
+/* Messages (UI spec 8: a confirmation names the record and the action)   */
+/* ===================================================================== */
+
+.messages {
+  margin-bottom: var(--space-5);
+}
+
+.messages__item {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-12);
+  font-weight: var(--weight-control);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-control);
+  background: var(--paper-0);
+  color: var(--ink-900);
+}
+
+.messages__item + .messages__item {
+  margin-top: var(--space-2);
+}
+
+.messages__item--success {
+  background: var(--chip-green-surface);
+  border-color: var(--green-700);
+  color: var(--green-700);
+}
+
+.messages__item--error {
+  background: var(--alert-surface);
+  border-color: var(--oxblood-600);
+  color: var(--oxblood-600);
+}
+
+/* ===================================================================== */
+/* Status chips (UI spec 4.6)                                             */
+/* ===================================================================== */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-10);
+  font-weight: var(--weight-label);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.chip--good {
+  background: var(--chip-green-surface);
+  color: var(--green-700);
+}
+
+.chip--monitor {
+  background: var(--chip-amber-surface);
+  color: var(--amber-700);
+}
+
+.chip--warning {
+  background: var(--chip-oxblood-surface);
+  color: var(--oxblood-600);
+}
+
+.chip--blue {
+  background: var(--chip-blue-surface);
+  color: var(--blue-700);
+}
+
+.chip--neutral {
+  background: var(--canvas-100);
+  color: var(--muted-600);
+}
+
+/* ===================================================================== */
+/* Table toolbar (UI spec 5.2)                                            */
+/* ===================================================================== */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.toolbar__form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.toolbar__search {
+  flex: 0 1 var(--login-copy-width);
+}
+
+.toolbar__input,
+.toolbar__select {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  background: var(--paper-0);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--text-12);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-control);
+}
+
+.toolbar__input::placeholder {
+  color: var(--muted-600);
+}
+
+.toolbar__actions {
+  flex: none;
+}
+
+/* shell.js adds this class once the selects submit on change; without
+   JavaScript the Apply button stays visible and the form still works. */
+.toolbar__form--enhanced .toolbar__apply {
+  display: none;
+}
+
+/* ===================================================================== */
+/* Data table (UI spec 5.2)                                               */
+/* ===================================================================== */
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-12);
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-3) var(--space-5);
+  text-align: left;
+  vertical-align: middle;
+  border-top: var(--border-hairline) solid var(--line-200);
+}
+
+.data-table thead th {
+  font-size: var(--text-11);
+  font-weight: var(--weight-label);
+  color: var(--muted-600);
+  background: var(--canvas-100);
+  border-top: var(--border-hairline) solid var(--line-200);
+  border-bottom: var(--border-hairline) solid var(--line-200);
+  white-space: nowrap;
+}
+
+.data-table tbody th {
+  font-weight: var(--weight-body);
+}
+
+.data-table__num {
+  text-align: left;
+}
+
+.data-table__strong {
+  font-weight: var(--weight-strong);
+  color: var(--ink-900);
+}
+
+.data-table__actions {
+  width: var(--space-8);
+  text-align: right;
+}
+
+.table-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+.table-summary__nav {
+  display: inline-flex;
+  gap: var(--space-3);
+  font-weight: var(--weight-label);
+}
+
+/* --- Person cell ------------------------------------------------------ */
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.person__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: var(--radius-pill);
+  background: var(--navy-900);
+  color: var(--paper-0);
+  font-size: var(--text-10);
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+}
+
+.person__avatar--photo {
+  object-fit: cover;
+}
+
+.person__name {
+  display: block;
+  font-size: var(--text-12);
+  font-weight: var(--weight-label);
+  color: var(--ink-900);
+  text-decoration: none;
+}
+
+.person__name:hover {
+  text-decoration: underline;
+}
+
+.person__meta {
+  display: block;
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+/* --- Row menu --------------------------------------------------------- */
+
+/* <details> rather than a scripted popover: keyboard-operable by default,
+   and it works with JavaScript switched off. */
+.row-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.row-menu__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-control);
+  color: var(--muted-600);
+  cursor: pointer;
+  list-style: none;
+}
+
+.row-menu__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.row-menu__trigger:hover {
+  background: var(--canvas-100);
+  color: var(--ink-900);
+}
+
+.row-menu__panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  min-width: var(--sidebar-width-tablet);
+  padding: var(--space-2);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+}
+
+.row-menu__item {
+  display: block;
+  padding: var(--space-3);
+  font-size: var(--text-12);
+  font-weight: var(--weight-label);
+  color: var(--ink-900);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+  text-align: left;
+}
+
+.row-menu__item:hover {
+  background: var(--canvas-100);
+}
+
+.row-menu__item--danger {
+  color: var(--oxblood-600);
+}
+
+/* ===================================================================== */
+/* Registration form (UI spec 6.4, UI_Design/register.png)                */
+/* ===================================================================== */
+
+.notice {
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-6);
+  font-size: var(--text-12);
+  color: var(--ink-900);
+  background: var(--chip-amber-surface);
+  border-inline-start: var(--space-1) solid var(--gold-500);
+  border-radius: var(--radius-control);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-8);
+  row-gap: var(--space-5);
+}
+
+/* The grid owns the vertical rhythm; the stacked-field rule would double it. */
+.form-grid .field + .field {
+  margin-top: 0;
+}
+
+.field__select {
+  display: block;
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  background: var(--paper-0);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--text-12);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-control);
+}
+
+.field--invalid .field__select {
+  border-color: var(--oxblood-600);
+}
+
+.photo-upload {
+  margin-top: var(--space-6);
+}
+
+.photo-upload__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.photo-upload__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: calc(var(--avatar-size) * 2);
+  height: calc(var(--avatar-size) * 2);
+  border-radius: var(--radius-pill);
+  background: var(--avatar-surface);
+  color: var(--navy-900);
+  font-size: var(--text-17);
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+}
+
+.photo-upload__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The label is the visible control, so the input itself is moved out of
+   sight but stays focusable and keyboard-operable. */
+.photo-upload__input {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.photo-upload__button {
+  cursor: pointer;
+}
+
+.photo-upload__input:focus-visible + .photo-upload__constraint,
+.photo-upload__input:focus-visible ~ .photo-upload__button {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.photo-upload__constraint {
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+.photo-upload__note {
+  margin-top: var(--space-3);
+  max-width: var(--login-copy-width);
+  font-size: var(--text-11);
+  line-height: var(--leading-body);
+  color: var(--muted-600);
+}
+
+/* ===================================================================== */
+/* Student profile (UI spec 6.5, UI_Design/studentProfile.png)            */
+/* ===================================================================== */
+
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  background: var(--navy-900);
+  border-radius: var(--radius-card);
+  color: var(--paper-0);
+}
+
+.summary-card__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--avatar-size) * 3);
+  height: calc(var(--avatar-size) * 3);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--avatar-surface);
+  color: var(--navy-900);
+  font-size: var(--text-26);
+  font-weight: var(--weight-strong);
+  overflow: hidden;
+}
+
+.summary-card__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.summary-card__name {
+  font-family: var(--font-serif);
+  font-size: var(--text-17);
+  font-weight: var(--weight-strong);
+  color: var(--paper-0);
+}
+
+.summary-card__id {
+  font-size: var(--text-12);
+  color: var(--sidebar-text);
+}
+
+.summary-card__placement {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-12);
+  color: var(--sidebar-text);
+}
+
+.quick-actions {
+  margin-top: var(--space-4);
+}
+
+.quick-actions__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.quick-actions__list form {
+  margin: 0;
+}
+
+/* --- Tabs ------------------------------------------------------------- */
+
+.tabs {
+  display: flex;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: var(--border-hairline) solid var(--line-200);
+}
+
+.tabs__tab {
+  padding-bottom: var(--space-3);
+  font-size: var(--text-12);
+  font-weight: var(--weight-control);
+  color: var(--muted-600);
+  text-decoration: none;
+  border-bottom: var(--focus-ring-width) solid transparent;
+}
+
+.tabs__tab:hover {
+  color: var(--ink-900);
+}
+
+.tabs__tab--active {
+  color: var(--oxblood-600);
+  font-weight: var(--weight-label);
+  border-bottom-color: var(--oxblood-600);
+}
+
+/* --- Detail grid ------------------------------------------------------ */
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+}
+
+.metric-card__label {
+  font-size: var(--text-10);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted-600);
+}
+
+.metric-card__value {
+  font-size: var(--text-13);
+  font-weight: var(--weight-strong);
+  color: var(--ink-900);
+  overflow-wrap: anywhere;
+}
+
+.metric-card__meta {
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+/* --- Meters ----------------------------------------------------------- */
+
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.meter__label {
+  font-size: var(--text-12);
+  color: var(--ink-900);
+}
+
+.meter__track {
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--line-200);
+  overflow: hidden;
+}
+
+.meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.meter__fill--green { background: var(--green-700); }
+.meter__fill--amber { background: var(--amber-700); }
+.meter__fill--blue { background: var(--blue-700); }
+.meter__fill--oxblood { background: var(--oxblood-600); }
+
+.meter__value {
+  font-size: var(--text-12);
+  font-weight: var(--weight-strong);
+  color: var(--ink-900);
+}
+
+/* ===================================================================== */
+/* Confirmation (UI spec 8: destructive actions)                          */
+/* ===================================================================== */
+
+.confirm {
+  max-width: var(--login-copy-width);
+}
+
+.confirm__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-17);
+  font-weight: var(--weight-strong);
+  color: var(--navy-900);
+}
+
+.confirm__body {
+  margin-top: var(--space-3);
+  font-size: var(--text-13);
+  line-height: var(--leading-body);
+  color: var(--ink-900);
+}
+
+.confirm__detail {
+  margin-top: var(--space-3);
+  font-size: var(--text-12);
+  line-height: var(--leading-body);
+  color: var(--muted-600);
+}
+
+.confirm__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* ===================================================================== */
+/* Responsive additions (UI spec 7)                                       */
+/* ===================================================================== */
+
+@media (max-width: 1199px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar__form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-grid,
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .meter {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* The bar is decorative; on a narrow screen the label and the number carry
+     the meaning on their own. */
+  .meter__track {
+    display: none;
+  }
+
+  .table-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .confirm__actions {
+    flex-direction: column;
+  }
+}

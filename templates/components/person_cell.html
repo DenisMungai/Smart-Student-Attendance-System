@@ -1,0 +1,27 @@
+{% comment %}
+Person cell (UI spec 5.2): initials avatar beside a name, used by every
+directory table.
+
+Context:
+  person_initials  two-letter monogram
+  person_name      the displayed name
+Optional:
+  person_url       makes the name a link
+  person_meta      a second, quieter line
+  person_photo     an image URL, shown instead of the monogram
+{% endcomment %}
+<div class="person">
+  {% if person_photo %}
+    <img class="person__avatar person__avatar--photo" src="{{ person_photo }}" alt="">
+  {% else %}
+    <span class="person__avatar" aria-hidden="true">{{ person_initials }}</span>
+  {% endif %}
+  <span class="person__text">
+    {% if person_url %}
+      <a class="person__name" href="{{ person_url }}">{{ person_name }}</a>
+    {% else %}
+      <span class="person__name">{{ person_name }}</span>
+    {% endif %}
+    {% if person_meta %}<span class="person__meta">{{ person_meta }}</span>{% endif %}
+  </span>
+</div>

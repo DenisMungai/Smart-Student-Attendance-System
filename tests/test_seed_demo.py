@@ -7,6 +7,7 @@ every later figure wrong.
 
 from __future__ import annotations
 
+from datetime import date
 from io import StringIO
 
 import pytest
@@ -15,6 +16,7 @@ from django.core.management import call_command
 
 from apps.academics.models import AcademicYear, Department, Programme, Semester
 from apps.policy.models import SystemPolicy
+from apps.students.models import Student
 from core.services.academic_calendar import academic_context, current_semester
 
 
@@ -32,6 +34,7 @@ def row_counts() -> dict[str, int]:
         "semesters": Semester.objects.count(),
         "policy": SystemPolicy.objects.count(),
         "staff": get_user_model().objects.count(),
+        "students": Student.objects.count(),
     }
 
 
@@ -123,3 +126,78 @@ class TestIdempotence:
         seed()
 
         assert SystemPolicy.load().at_risk_threshold == 80
+
+
+# --- The student intake (build-order step 3) --------------------------------
+
+
+@pytest.mark.django_db
+def test_the_intake_is_demo_sized(seeded):
+    """Design doc decision 9: roughly sixty students, not 1,842."""
+    assert Student.objects.count() == 60
+
+
+@pytest.mark.django_db
+def test_the_four_students_named_in_the_screenshots_are_exact(seeded):
+    expected = {
+        "STU-2023-0148": ("Joyce Muthoni", "BSc Computer Science", 3),
+        "STU-2024-0286": ("Daniel Kiptoo", "BA Education", 2),
+        "STU-2022-0031": ("Anne Njeri", "BSc Information Technology", 4),
+        "STU-2025-0452": ("Owen Maina", "BCom Accounting", 1),
+    }
+    for student_id, (name, programme, year) in expected.items():
+        student = Student.objects.get(student_id=student_id)
+        assert student.full_name == name
+        assert student.programme.name == programme
+        assert student.year_of_study == year
+
+
+@pytest.mark.django_db
+def test_joyce_muthoni_matches_the_profile_screenshot(seeded):
+    joyce = Student.objects.get(student_id="STU-2023-0148")
+    assert joyce.registration_number == "REG/CSC/23/0148"
+    assert joyce.department.name == "Computing & Informatics"
+    assert joyce.phone == "+254 712 884 219"
+    assert joyce.email == "j.muthoni@northbridge.ac.ke"
+    assert joyce.created_at.date() == date(2023, 9, 11)
+
+
+@pytest.mark.django_db
+def test_the_intake_spans_every_programme_and_year_group(seeded):
+    assert Student.objects.values("programme").distinct().count() == 5
+    assert sorted(Student.objects.values_list("year_of_study", flat=True).distinct()) == [
+        1,
+        2,
+        3,
+        4,
+    ]
+
+
+@pytest.mark.django_db
+def test_every_student_is_active_and_identifiers_are_unique(seeded):
+    students = list(Student.objects.all())
+    assert all(student.status == Student.Status.ACTIVE for student in students)
+    assert len({s.student_id for s in students}) == len(students)
+    assert len({s.registration_number for s in students}) == len(students)
+
+
+@pytest.mark.django_db
+def test_no_photograph_is_seeded(seeded):
+    """media/ is git-ignored; a student's likeness is not demo data."""
+    assert not any(student.photograph for student in Student.objects.all())
+
+
+@pytest.mark.django_db
+def test_a_students_department_always_matches_its_programme(seeded):
+    for student in Student.objects.select_related("programme__department", "department"):
+        assert student.department_id == student.programme.department_id
+
+
+@pytest.mark.django_db
+def test_the_intake_is_the_same_on_every_machine(db):
+    """Deterministic: a seeded Random, so a failure is reproducible."""
+    from apps.academics.management.commands._student_seed import student_intake
+
+    first = [student.student_id for student in student_intake()]
+    second = [student.student_id for student in student_intake()]
+    assert first == second

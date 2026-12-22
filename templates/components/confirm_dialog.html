@@ -1,0 +1,25 @@
+{% comment %}
+Destructive confirmation (UI spec 8). States the record's identity and the
+consequence; the confirm action is oxblood (AGENTS.md section 15).
+
+Rendered as a page rather than an overlay so it works without JavaScript and
+has a URL a keyboard user can reach directly.
+
+Context:
+  confirm_title, confirm_body, confirm_action_url, confirm_label
+Optional: confirm_cancel_url, confirm_cancel_label, confirm_detail
+{% endcomment %}
+<div class="confirm">
+  <h2 class="confirm__title">{{ confirm_title }}</h2>
+  <p class="confirm__body">{{ confirm_body }}</p>
+  {% if confirm_detail %}<p class="confirm__detail">{{ confirm_detail }}</p>{% endif %}
+  <form class="confirm__actions" method="post" action="{{ confirm_action_url }}">
+    {% csrf_token %}
+    {% if confirm_cancel_url %}
+      <a class="btn btn--secondary" href="{{ confirm_cancel_url }}">
+        {{ confirm_cancel_label|default:"Cancel" }}
+      </a>
+    {% endif %}
+    <button type="submit" class="btn btn--danger">{{ confirm_label }}</button>
+  </form>
+</div>

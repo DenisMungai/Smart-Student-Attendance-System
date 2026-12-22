@@ -1,8 +1,10 @@
-/* Shell behaviour: the mobile navigation drawer and the identity menu.
+/* Shell behaviour: the mobile navigation drawer, the identity menu and the
+ * table toolbar.
  *
- * Build-order step 1 adds no other JavaScript. Both controls keep
+ * Every control works without this file. The drawer and the identity menu keep
  * aria-expanded in sync, close on Escape, and return focus to their trigger
- * (UI spec 9).
+ * (UI spec 9); the toolbar's filters submit on change only once this script
+ * has hidden the Apply button that serves a browser without JavaScript.
  */
 (function () {
   "use strict";
@@ -94,4 +96,16 @@
       }
     });
   }
+
+  /* Table toolbar: submit on change, and only then hide the Apply button. */
+  var toolbars = document.querySelectorAll("[data-toolbar]");
+  Array.prototype.forEach.call(toolbars, function (form) {
+    form.classList.add("toolbar__form--enhanced");
+    var selects = form.querySelectorAll("select");
+    Array.prototype.forEach.call(selects, function (select) {
+      select.addEventListener("change", function () {
+        form.submit();
+      });
+    });
+  });
 })();

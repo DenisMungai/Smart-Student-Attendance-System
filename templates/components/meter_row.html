@@ -1,0 +1,17 @@
+{% comment %}
+Meter row (UI spec 6.5). The value is always rendered as text beside the bar;
+the bar is a visual aid, never the only representation (AGENTS.md section 9.6),
+so it is hidden from assistive technology.
+
+Context: meter_label, meter_value, meter_total
+Optional: meter_tone (green | amber | blue | oxblood), meter_value_label
+{% endcomment %}
+{% load ui_tags %}
+<div class="meter">
+  <span class="meter__label">{{ meter_label }}</span>
+  <span class="meter__track" aria-hidden="true">
+    <span class="meter__fill meter__fill--{{ meter_tone|default:'green' }}"
+          style="width: {{ meter_value|meter_width:meter_total }}"></span>
+  </span>
+  <span class="meter__value">{{ meter_value_label|default:meter_value }}</span>
+</div>

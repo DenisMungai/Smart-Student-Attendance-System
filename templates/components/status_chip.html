@@ -1,0 +1,9 @@
+{% comment %}
+Status chip (UI spec 4.6). Always carries a readable label: colour is never
+the only signal (AGENTS.md section 16).
+
+Context:
+  chip_key    good | monitor | warning | neutral | blue
+  chip_label  the readable text
+{% endcomment %}
+<span class="chip chip--{{ chip_key|default:'neutral' }}">{{ chip_label }}</span>

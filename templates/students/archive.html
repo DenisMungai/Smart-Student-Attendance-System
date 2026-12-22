@@ -1,0 +1,20 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Archive confirmation (UI spec 8, AGENTS.md section 15).
+
+A page rather than an overlay: it works without JavaScript, has its own URL a
+keyboard user can reach, and states the consequence in full before anything
+changes. Archiving sets a status; it never deletes a record.
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__body">
+      {% include "components/confirm_dialog.html" with confirm_title=confirm_title confirm_body=confirm_body confirm_detail=confirm_detail confirm_action_url=confirm_action_url confirm_label="Archive student" confirm_cancel_url=cancel_url confirm_cancel_label="Keep in directory" %}
+    </div>
+  </section>
+{% endblock %}

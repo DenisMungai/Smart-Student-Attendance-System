@@ -61,3 +61,46 @@ def current_period(db):
     )
     set_current_semester(semester)
     return semester
+
+
+@pytest.fixture
+def reference_data(db):
+    """One department and one programme, the minimum a student needs."""
+    from apps.academics.models import Department, Programme
+
+    department = Department.objects.create(name="Computing & Informatics", code="CI")
+    programme = Programme.objects.create(
+        name="BSc Computer Science", code="BSC-CS", department=department
+    )
+    return {"department": department, "programme": programme}
+
+
+@pytest.fixture
+def student_factory(db, reference_data):
+    """Creates a student, defaulting every field the form requires."""
+    from apps.students.models import Student
+
+    counter = {"n": 0}
+
+    def _make(**kwargs):
+        counter["n"] += 1
+        n = counter["n"]
+        defaults = {
+            "student_id": f"STU-2026-{n:04d}",
+            "registration_number": f"REG/CSC/26/{n:04d}",
+            "full_name": f"Student Number{n}",
+            "programme": reference_data["programme"],
+            "department": reference_data["department"],
+            "year_of_study": 1,
+            "phone": "+254 700 000 000",
+            "email": f"student{n}@northbridge.ac.ke",
+        }
+        defaults.update(kwargs)
+        return Student.objects.create(**defaults)
+
+    return _make
+
+
+@pytest.fixture
+def student(student_factory):
+    return student_factory(full_name="Joyce Muthoni", student_id="STU-2023-0148")

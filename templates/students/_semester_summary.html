@@ -1,0 +1,23 @@
+{% comment %}
+Current semester summary (UI_Design/studentProfile.png).
+
+Until build-order step 6 writes the first `AttendanceRecord` there is nothing
+to meter, so the panel shows an empty state rather than three zeroed bars: a
+zeroed meter reads as "this student attended nothing", which would be a lie.
+{% endcomment %}
+<section class="panel">
+  <div class="panel__header">
+    <h2 class="panel__title">Current semester summary</h2>
+    {% include "components/status_chip.html" with chip_key=standing.key chip_label=standing.label %}
+  </div>
+
+  {% if counts.total %}
+    <div class="panel__body meters">
+      {% include "components/meter_row.html" with meter_label="Present" meter_value=counts.present meter_total=counts.total meter_tone="green" %}
+      {% include "components/meter_row.html" with meter_label="Late arrivals" meter_value=counts.late meter_total=counts.total meter_tone="amber" %}
+      {% include "components/meter_row.html" with meter_label="Excused absence" meter_value=counts.excused meter_total=counts.total meter_tone="blue" %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with empty_title="No sessions recorded this semester" empty_body="Present, late and excused counts appear here once attendance has been taken. The live register is delivered at build-order step 6; no figure is shown before there is a record behind it." %}
+  {% endif %}
+</section>

@@ -1,0 +1,52 @@
+{% comment %}
+Table toolbar (UI spec 5.2): search, filters and a right-aligned action above
+a data table.
+
+One GET form holds all three controls, so changing any one keeps the others.
+The Apply button is the no-JavaScript path; shell.js hides it and submits on
+change once it has enhanced the form, which is what the screenshot shows.
+
+Context:
+  toolbar_action   form target URL
+  toolbar_search   {name, value, label, placeholder}
+  toolbar_filters  list of {name, value, label, all_label, options}
+Optional:
+  toolbar_export_url, toolbar_export_label
+{% endcomment %}
+<div class="toolbar">
+  <form class="toolbar__form" method="get" action="{{ toolbar_action }}" data-toolbar>
+    {% if toolbar_search %}
+      <div class="toolbar__search">
+        <label class="visually-hidden" for="toolbar-{{ toolbar_search.name }}">
+          {{ toolbar_search.label }}
+        </label>
+        <input class="toolbar__input"
+               type="search"
+               id="toolbar-{{ toolbar_search.name }}"
+               name="{{ toolbar_search.name }}"
+               value="{{ toolbar_search.value }}"
+               placeholder="{{ toolbar_search.placeholder }}">
+      </div>
+    {% endif %}
+
+    {% for filter in toolbar_filters %}
+      <div class="toolbar__filter">
+        <label class="visually-hidden" for="toolbar-{{ filter.name }}">{{ filter.label }}</label>
+        <select class="toolbar__select" id="toolbar-{{ filter.name }}" name="{{ filter.name }}">
+          <option value="">{{ filter.all_label }}</option>
+          {% for value, label in filter.options %}
+            <option value="{{ value }}" {% if filter.value == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn--secondary toolbar__apply">Apply filters</button>
+  </form>
+
+  {% if toolbar_export_url %}
+    <div class="toolbar__actions">
+      <a class="btn btn--secondary" href="{{ toolbar_export_url }}">{{ toolbar_export_label }}</a>
+    </div>
+  {% endif %}
+</div>

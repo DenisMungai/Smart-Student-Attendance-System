@@ -1,0 +1,82 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Student profile -- UI_Design/studentProfile.png, UI spec 6.5.
+
+Two columns: a navy summary card and quick actions on the left, the tab strip,
+detail grid and semester summary on the right.
+
+All three tabs are routable. "Issue attendance notice" is not offered: warnings
+arrive at build-order step 7, and a dead button is worse than an absent one
+(AGENTS.md section 9.8).
+{% endcomment %}
+
+{% block page_header %}
+  {% if can_manage %}
+    {% include "components/page_header.html" with action_label="Edit profile" action_url=edit_url %}
+  {% else %}
+    {% include "components/page_header.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="profile">
+    <div class="profile__aside">
+      <section class="summary-card">
+        <span class="summary-card__avatar" aria-hidden="true">
+          {% if student.photo_url %}
+            <img src="{{ student.photo_url }}" alt="">
+          {% else %}
+            {{ student.initials }}
+          {% endif %}
+        </span>
+        <h2 class="summary-card__name">{{ student.full_name }}</h2>
+        <p class="summary-card__id">{{ student.student_id }}</p>
+        <p class="summary-card__placement">{{ student.programme.name }} &middot; {{ student.year_label }}</p>
+        {% if student.is_archived %}
+          {% include "components/status_chip.html" with chip_key="warning" chip_label="Archived record" %}
+        {% else %}
+          {% include "components/status_chip.html" with chip_key="good" chip_label="Active student" %}
+        {% endif %}
+      </section>
+
+      <section class="panel quick-actions">
+        <div class="panel__header">
+          <h2 class="panel__title">Quick actions</h2>
+        </div>
+        <div class="panel__body quick-actions__list">
+          <a class="btn btn--secondary btn--block" href="?tab=attendance">View attendance record</a>
+          <a class="btn btn--secondary btn--block" href="?tab=consent">Face consent status</a>
+          {% if can_manage %}
+            {% if student.is_archived %}
+              <form method="post" action="{% url 'student_restore' student.student_id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--secondary btn--block">Return to active directory</button>
+              </form>
+            {% else %}
+              <a class="btn btn--secondary btn--block" href="{% url 'student_archive' student.student_id %}">Archive record</a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </section>
+    </div>
+
+    <div class="profile__content">
+      <nav class="tabs" aria-label="Student record sections">
+        {% for key, label in tabs %}
+          <a class="tabs__tab{% if key == active_tab %} tabs__tab--active{% endif %}"
+             href="?tab={{ key }}"
+             {% if key == active_tab %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+
+      {% if active_tab == "details" %}
+        {% include "students/_detail_grid.html" %}
+        {% include "students/_semester_summary.html" %}
+      {% else %}
+        <section class="panel">
+          {% include "components/empty_state.html" with empty_title=tab_empty.0 empty_body=tab_empty.1 %}
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

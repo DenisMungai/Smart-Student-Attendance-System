@@ -6,14 +6,20 @@ attendance, analyse participation, issue attendance warnings, generate formal
 reports, and optionally verify student identity with consent-based facial
 recognition.
 
-**Build status:** build-order steps 1-2 of 10 are complete. Step 1
+**Build status:** build-order steps 1-3 of 10 are complete. Step 1
 ("Foundation") delivered the project, settings, `StaffUser`, login screen,
 application shell and design tokens. Step 2 ("Reference data") added the
 `academics` and `policy` apps, the `StaffUser.department` FK and the
-`seed_demo` command, so the shell's wordmark and academic footer now read the
-database rather than constants. The nine sidebar destinations still route to
-placeholder pages, each naming the build-order step that delivers it. No
-attendance data model exists yet.
+`seed_demo` command, so the shell's wordmark and academic footer read the
+database rather than constants. Step 3 ("Students") added the `students` app
+and the first three real screens — the directory, the registration form and
+the student profile — along with the shared table, chip, toolbar, meter and
+confirmation components the next four steps reuse.
+
+The remaining eight sidebar destinations still route to placeholder pages, each
+naming the build-order step that delivers it. No attendance data model exists
+yet, so every attendance figure on the student screens renders as an em dash
+with a "Not yet recorded" chip rather than an invented percentage.
 
 ---
 
@@ -56,9 +62,15 @@ python manage.py migrate
 python manage.py seed_demo
 ```
 
-`seed_demo` creates the reference data and seven staff accounts whose names and
-staff IDs match the screenshots, then prints the password to sign in with. It
-is idempotent — running it twice creates nothing the second time.
+`seed_demo` creates the reference data, seven staff accounts whose names and
+staff IDs match the screenshots, and a demo intake of 60 students, then prints
+the password to sign in with. It is idempotent — running it twice creates
+nothing the second time.
+
+The four students shown in `UI_Design/students.png` are seeded exactly: Joyce
+Muthoni `STU-2023-0148`, Daniel Kiptoo `STU-2024-0286`, Anne Njeri
+`STU-2022-0031` and Owen Maina `STU-2025-0452`. No photographs are seeded;
+`media/` is git-ignored and never holds a committed student image.
 
 | Account | Staff ID | Role |
 |---|---|---|
@@ -110,25 +122,35 @@ manage.py
 config/              settings, urls, wsgi, asgi
 apps/accounts/       StaffUser, its manager, admin, login views
 apps/academics/      Department, Programme, AcademicYear, Semester, seed_demo
+apps/students/       Student, directory/registration/profile views, form
 apps/policy/         SystemPolicy singleton: thresholds, warning stages
 core/
   permissions.py     the four-role permission matrix (design doc decision 6)
   mixins.py          RoleRequiredMixin - the only place a role is checked
   navigation.py      sidebar structure, identical for every role
+  forms.py           focus the first invalid field after a failed submission
+  text.py            initials, shared by the staff and student avatars
   context_processors.py   academic context for the shell
   services/academic_calendar.py   current year/semester, shell labels
-  views.py           placeholder destinations for the nine nav links
-  templatetags/      academic_date and clock filters
+  services/attendance_stats.py    THE attendance rate function (section 10.2)
+  services/student_directory.py   search, filters, scoping, standing
+  services/images.py              validate and re-encode a photograph
+  views.py           placeholder destinations for the remaining nav links
+  templatetags/      academic_date and clock filters; chip/meter helpers
 templates/
-  base/              shell.html, _sidebar.html, _topbar.html, _icons.html, 403/404/500
-  components/        page_header, panel, form_field, form_footer, empty_state
+  base/              shell.html, _sidebar.html, _topbar.html, _messages.html, 403/404/500
+  components/        page_header, panel, data_table, table_toolbar, status_chip,
+                     person_cell, metric_card, meter_row, form_field,
+                     form_footer, empty_state, confirm_dialog
+  students/          directory.html, register.html, profile.html, archive.html
   accounts/          login.html, password_help.html
   placeholder.html
 static/
   css/tokens.css     the twelve colour and seven spacing tokens, verbatim
-  css/app.css        shell, login, buttons, forms, panels, breakpoints
-  js/shell.js        mobile drawer and identity menu only
+  css/app.css        shell, login, buttons, forms, tables, chips, meters
+  js/shell.js        mobile drawer, identity menu, toolbar submit-on-change
   vendor/htmx.min.js vendored, loaded by the shell, not yet used
+media/               uploaded photographs; git-ignored, served only when DEBUG
 tests/
 ```
 
@@ -181,17 +203,38 @@ pytest
 
 ---
 
+## Student records
+
+Archiving a student sets `status=ARCHIVED` and keeps every field, including the
+attendance history that will hang off the record from step 6. Nothing in the
+application deletes a student, and an archived record can be returned to the
+directory from its profile.
+
+Uploaded photographs are validated for type and size, then opened, stripped of
+EXIF, cropped square, resized to 512 px and written out again as a fresh JPEG
+by `core/services/images.py`. The bytes on disk are never the bytes uploaded,
+so a renamed `.exe` or a payload in a container Pillow ignores cannot reach
+storage. **Uploading a photograph is not consent to facial recognition** —
+consent is a separate, explicit step delivered at step 9.
+
+---
+
 ## Not in this step
+
+A lecturer opening the directory sees an empty list explaining that enrolment
+arrives at step 5. The matrix scopes a lecturer to the courses they are
+assigned to, and `Course` and `Enrollment` do not exist yet; defaulting an
+unimplemented scope to *show everything* would be the insecure choice.
 
 The Overview dashboard's metric cards, trend chart and classes-in-progress
 panel need `AttendanceRecord` data and arrive at build-order steps 6-7. The
-other eight screens arrive at the steps their placeholder pages name.
+other seven screens arrive at the steps their placeholder pages name.
 
 `Course`, `ClassSession` and `Enrollment` belong to `academics` but arrive at
 step 5, once there are students to enrol. The Settings screen that edits
 `SystemPolicy` arrives at step 10; until then the policy is editable through
-the Django admin. `seed_demo` grows at steps 3 and 5 rather than being joined
-by further seed commands.
+the Django admin. `seed_demo` grows at step 5 rather than being joined by
+further seed commands.
 
 ### Attendance policy, not constants
 

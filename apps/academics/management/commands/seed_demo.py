@@ -19,16 +19,20 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, time
 from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from apps.academics.models import AcademicYear, Department, Programme, Semester
 from apps.policy.models import SystemPolicy
+from apps.students.models import Student
 from core.services.academic_calendar import set_current_semester
+
+from ._student_seed import student_intake
 
 logger = logging.getLogger(__name__)
 
@@ -155,10 +159,11 @@ class Command(BaseCommand):
         self.stdout.write("Seeding demo data...")
 
         departments = self._seed_departments(tally)
-        self._seed_programmes(tally, departments)
+        programmes = self._seed_programmes(tally, departments)
         semester = self._seed_calendar(tally)
         self._seed_policy(tally)
         self._seed_staff(tally, departments, password)
+        self._seed_students(tally, programmes)
 
         set_current_semester(semester)
 
@@ -184,13 +189,18 @@ class Command(BaseCommand):
             departments[code] = department
         return departments
 
-    def _seed_programmes(self, tally: SeedTally, departments: dict[str, Department]) -> None:
+    def _seed_programmes(
+        self, tally: SeedTally, departments: dict[str, Department]
+    ) -> dict[str, Programme]:
+        programmes: dict[str, Programme] = {}
         for name, code, department_code in PROGRAMMES:
-            _, created = Programme.objects.get_or_create(
+            programme, created = Programme.objects.get_or_create(
                 code=code,
                 defaults={"name": name, "department": departments[department_code]},
             )
             tally.record("programmes", created)
+            programmes[code] = programme
+        return programmes
 
     def _seed_calendar(self, tally: SeedTally) -> Semester:
         label, start, end = ACADEMIC_YEAR
@@ -239,3 +249,31 @@ class Command(BaseCommand):
                     staff.is_superuser = True
                 staff.save()
             tally.record("staff", created)
+
+    def _seed_students(self, tally: SeedTally, programmes: dict[str, Programme]) -> None:
+        """Load the demo intake (build-order step 3).
+
+        `created_at` is `auto_now_add`, so the registration date the profile
+        screenshot shows cannot be passed to `create()`. It is written with a
+        queryset update straight afterwards, which bypasses the field's
+        auto-stamping without touching the model definition.
+        """
+        for spec in student_intake():
+            programme = programmes[spec.programme_code]
+            student, created = Student.objects.get_or_create(
+                student_id=spec.student_id,
+                defaults={
+                    "registration_number": spec.registration_number,
+                    "full_name": spec.full_name,
+                    "programme": programme,
+                    "department": programme.department,
+                    "year_of_study": spec.year_of_study,
+                    "phone": spec.phone,
+                    "email": spec.email,
+                },
+            )
+            if created and spec.registered_on is not None:
+                Student.objects.filter(pk=student.pk).update(
+                    created_at=timezone.make_aware(datetime.combine(spec.registered_on, time(9, 0)))
+                )
+            tally.record("students", created)

@@ -10,6 +10,8 @@ from __future__ import annotations
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from core.text import initials_for
+
 from .managers import StaffUserManager
 
 
@@ -59,12 +61,7 @@ class StaffUser(AbstractUser):
     @property
     def initials(self) -> str:
         """Two-letter monogram for the top-bar avatar."""
-        parts = [part for part in self.full_name.split() if part]
-        if not parts:
-            return self.email[:2].upper()
-        if len(parts) == 1:
-            return parts[0][:2].upper()
-        return (parts[0][0] + parts[-1][0]).upper()
+        return initials_for(self.full_name, fallback=self.email)
 
     @property
     def role_label(self) -> str:
