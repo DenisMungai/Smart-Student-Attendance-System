@@ -1,0 +1,71 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Face enrollment capture -- the 19th surface (AGENTS.md 9.8).
+
+`faceConsent.png` ends at "Continue to camera" and nothing follows it, so
+this screen reuses the desk's camera panel rather than inventing a second
+one, and reuses the consent screen's identity card so the operator can see
+whose face they are about to capture.
+
+Five samples (AGENTS.md 12.10). Each is posted, detected, normalised and
+stored encrypted; the frame itself is never written to disk (12.8).
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <div class="profile" data-capture
+       data-frame-url="{{ frame_url }}"
+       data-sample-target="{{ sample_target }}"
+       data-engine-available="{{ engine_available|yesno:'1,0' }}">
+    <div class="profile__aside">
+      {% include "faces/_identity_card.html" %}
+    </div>
+
+    <div class="profile__content">
+      <section class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">Enrollment camera</h2>
+          <span data-camera-chip>
+            {% include "components/status_chip.html" with chip_key="blue" chip_label="Standby" %}
+          </span>
+        </div>
+
+        <form class="panel__body" data-capture-form method="post" action="{{ frame_url }}"
+              enctype="multipart/form-data">
+          {% csrf_token %}
+
+          {% include "faces/_camera_panel.html" with camera_status="Camera standby. Start the camera to capture samples." camera_hint="Take each sample with the student facing the camera squarely, varying the angle slightly between them. No camera image is stored \u2014 only the derived, encrypted template." %}
+
+          <div class="form-footer">
+            <a class="btn btn--secondary" href="{{ consent_tab_url }}">Done</a>
+            <button type="button" class="btn btn--secondary" data-camera-start>Start camera</button>
+            <button type="button" class="btn btn--primary" data-capture-sample disabled>
+              Capture sample
+            </button>
+          </div>
+
+          <noscript>
+            <p class="notice">
+              Capturing samples needs a camera and JavaScript. Face enrollment is
+              optional: {{ student.full_name }} can be marked present on
+              <a href="{% url 'attendance' %}">the manual register</a> with no face
+              data at all.
+            </p>
+          </noscript>
+        </form>
+      </section>
+
+      <div data-capture-slot>
+        {% include "faces/_capture_panel.html" with capture_note="" capture_outcome="" %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% load static %}
+  <script src="{% static 'js/faces.js' %}" defer></script>
+{% endblock %}

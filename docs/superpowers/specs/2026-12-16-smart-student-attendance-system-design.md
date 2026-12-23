@@ -312,9 +312,17 @@ These were not specified and are my calls. They are cheap to change.
    | Warnings: view | ✓ | ✓ | — | ✓ own |
    | Warnings: issue | ✓ | ✓ | — | — |
    | Reports | ✓ | ✓ | — | ✓ own |
-   | Face consent, enrollment, desk | ✓ | — | — | ✓ own sessions |
+   | Face verification desk (`faces.verify`) | ✓ | — | — | ✓ own sessions |
+   | Face consent, enrollment, revocation (`faces.enroll`) | ✓ | — | — | — |
    | Settings: own profile | ✓ | ✓ | ✓ | ✓ |
    | Settings: System policy | ✓ | — | — | — |
+
+   The two face rows were one row until build-order step 9 split them
+   (decision D1 below). AGENTS.md §11 grants a lecturer "their own courses,
+   sessions, students, analysis, reports and face verification" — face
+   verification, and nothing further — and `faceConsent.png` shows the
+   Registry Administrator recording consent. Recording biometric consent,
+   capturing samples and withdrawing consent are registry acts.
 
    "own" means scoped by queryset to courses the user is assigned to.
    A barred screen returns **403 with an explanation**, not a hidden link —
@@ -477,6 +485,79 @@ an "Open manual register" action at the top; the attendance register never
 requires the camera; and `FaceEngine` sits behind a small interface with a
 `NullFaceEngine` that returns `NO_MATCH`, so the app runs fully with OpenCV
 absent or no camera attached.
+
+### 10.1 Decisions taken while building it (step 9)
+
+Ten decisions the sections above left open. D1 and D2 were confirmed with the
+user; the rest follow from rules already written down.
+
+- **D1 — the `faces` matrix cell splits in two.** `faces.verify` is ADMIN +
+  LECTURER (own-scoped); `faces.enroll` is ADMIN alone and covers the consent
+  screen, the capture screen and revocation. Decision 6 above carries the
+  split, and `tests/test_permissions_matrix.py` asserts both cells.
+- **D2 — the match threshold is a centralised constant, not policy.**
+  `FACE_MATCH_MAX_DISTANCE` lives in `core/services/face_engine.py`. AGENTS.md
+  §10.4's "policy, not constants" names the at-risk threshold, the late window
+  and the warning stages; §8's `SystemPolicy` field list has no face
+  threshold, and adding one would oblige Settings to render a control no
+  screenshot shows. A match threshold is a property of the recogniser, not of
+  the institution's attendance rules.
+- **D3 — distance in, confidence out.** LBPH returns a *distance*, lower being
+  better. `FaceVerificationLog.confidence` stores a 0–1 figure derived from it,
+  because a column named "confidence" that counts downwards is a trap: a later
+  reader comparing it the obvious way would accept every wrong face.
+- **D4 — two actions on the consent screen, one of which saves and leaves.**
+  `Save consent` and `Continue to camera` write the same `FaceConsent` row and
+  differ only in where they go next. Neither can write one with the checkbox
+  clear: that is a field error, so the reason is stated rather than mimed by a
+  disabled button.
+- **D5 — consent is re-grantable, and revocation is not a delete.** Revoking
+  stamps `revoked_at` / `revoked_by` and deletes the templates; the consent row
+  stays, because a record that vanished on revocation would destroy the
+  evidence that consent was given and withdrawn. Re-granting clears the stamps
+  on the same row.
+- **D6 — the desk's session selector is required, never inferred.** It defaults
+  to `?session=` when the operator arrived from a register and must otherwise
+  be chosen. Concurrent live sessions are normal, so "the live session" is not
+  a thing the desk may guess (AGENTS.md §12.9).
+- **D7 — a frame is processed and discarded.** The view holds the bytes in
+  memory, hands them to the service, and keeps only the derived patch — and
+  only during enrollment, where consent exists. Verification keeps nothing but
+  the log row.
+- **D8 — the recogniser is rebuilt from stored templates, not cached to disk.**
+  A model file would be a second copy of biometric data outside the encrypted
+  column and outside revocation's reach. The engine trains from the decrypted
+  patches in memory, cached per process and invalidated whenever a template is
+  added or deleted.
+- **D9 — `NullFaceEngine` is selected by import failure, not by a setting.**
+  `get_engine()` attempts the OpenCV engine and falls back, logging once at
+  WARNING. A setting would let a misconfiguration silently disable verification
+  on a working install.
+- **D10 — no consent, no enrollment, enforced in the service.**
+  `enroll_student()` raises `ConsentMissing` before it looks at a frame, and a
+  test calls it directly with no consent row to prove the gate does not depend
+  on a view (AGENTS.md §12.1: "not only in the UI").
+- **D11 — a scan may only name a student on the session's own roster.** The
+  recogniser is trained per course, from the enrolled students alone, and the
+  match is checked against `Enrollment` again before a record is written.
+  `register.save_register` raises `RosterChanged` for a submitted student who
+  is not enrolled, because enrolment is the only origin of a roster (AGENTS.md
+  §8); a face-marked arrival may not be the one way round that rule. Narrowing
+  before the comparison rather than after it also means an out-of-roster
+  student's patches are never decrypted for a session they have nothing to do
+  with, and removes a class of wrong answer where a stranger from another
+  course is the nearest neighbour and shadows the student actually present.
+  The trained course is cached, so the rebuild happens once per session rather
+  than once per scan.
+
+Two modules carry step 9's logic beyond the two the brief named.
+`core/services/face_engine.py` owns pixels and `core/services/face_templates.py`
+owns what is stored; neither may touch the ORM, because §12.2 requires the
+application to run with OpenCV absent and because the engine is unit tested
+without a database. The consent gate, the attendance write and the logging
+therefore live in a third service, `core/services/faces.py`, which is the only
+one of the three that touches models and the only one where those rules could
+honestly sit.
 
 ---
 

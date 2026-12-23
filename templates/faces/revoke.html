@@ -1,0 +1,28 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Withdraw face consent (AGENTS.md 12.4, section 15).
+
+The shared confirmation page, as archiving a student uses: it names the
+record and the consequence, and the confirm action is oxblood. Rendered as
+a page rather than an overlay so it works without JavaScript and has a URL
+a keyboard user can reach directly.
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <div class="profile">
+    <div class="profile__aside">
+      {% include "faces/_identity_card.html" %}
+    </div>
+    <div class="profile__content">
+      <section class="panel">
+        <div class="panel__body">
+          {% include "components/confirm_dialog.html" %}
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

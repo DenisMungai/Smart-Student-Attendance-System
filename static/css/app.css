@@ -2788,3 +2788,269 @@ summary:focus-visible,
     align-items: flex-start;
   }
 }
+
+/* ===================================================================== */
+/* Face consent, capture and the verification desk                        */
+/* (faceConsent.png, facial.png -- UI spec 6.11 and 6.13)                 */
+/* ===================================================================== */
+
+/* Build-order step 9 adds four positions the project had no instance of:
+   the label/value term list, the checkbox field, the navy camera frame and
+   the result verdict. Each is built from the existing tokens; no literal
+   colour and no literal px appears below. */
+
+/* --- Term rows (the four on faceConsent.png, the three on facial.png) -- */
+
+/* A <dl>, not a grid of divs: these are label/value pairs, and a screen
+   reader should read them as such (AGENTS.md section 16). */
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+
+.terms__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+}
+
+.terms__label {
+  font-size: var(--text-10);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted-600);
+}
+
+.terms__value {
+  margin: 0;
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+  color: var(--ink-900);
+}
+
+/* --- The consent checkbox --------------------------------------------- */
+
+.field--check {
+  margin-bottom: var(--space-5);
+}
+
+.field__check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Sized with the roster checkbox, from the same derivation: the control
+   sits between the icon and the avatar on the sizing scale. */
+.field__checkbox {
+  width: calc(var(--icon-size) + var(--space-1) / 2);
+  height: calc(var(--icon-size) + var(--space-1) / 2);
+  margin: 0;
+  accent-color: var(--green-700);
+  cursor: pointer;
+}
+
+.field__check-label {
+  font-size: var(--text-13);
+  font-weight: var(--weight-control);
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.field--check.field--invalid .field__check-label {
+  color: var(--oxblood-600);
+}
+
+/* --- The camera panel -------------------------------------------------- */
+
+.camera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* 4:3, so the frame keeps the screenshot's proportion at every width
+   rather than being pinned to one height. */
+.camera__frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--navy-900);
+  border-radius: var(--radius-card);
+}
+
+.camera__label {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-start: var(--space-4);
+  z-index: 2;
+  font-size: var(--text-10);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--paper-0);
+  opacity: 0.7;
+}
+
+.camera__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The oval guide and the scan line, drawn as SVG rather than as an image
+   or by script, so the frame looks right before anything has run. */
+.camera__guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  fill: none;
+  stroke: var(--gold-500);
+  stroke-width: var(--border-hairline);
+  pointer-events: none;
+}
+
+.camera__status {
+  margin: 0;
+  font-size: var(--text-12);
+  line-height: var(--leading-body);
+  color: var(--muted-600);
+}
+
+/* --- The desk's two panels -------------------------------------------- */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* --- The verification verdict ------------------------------------------ */
+
+.verdict {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-5);
+  text-align: center;
+  border-bottom: var(--border-hairline) solid var(--line-200);
+  margin-bottom: var(--space-5);
+}
+
+/* Twice the avatar, matching the circle on facial.png. */
+.verdict__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--avatar-size) * 2);
+  height: calc(var(--avatar-size) * 2);
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--canvas-100);
+  color: var(--muted-600);
+  font-size: var(--text-22);
+  font-weight: var(--weight-strong);
+}
+
+.verdict__mark--matched {
+  background: var(--green-700);
+  color: var(--paper-0);
+  font-size: var(--text-17);
+}
+
+.verdict__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-17);
+  font-weight: var(--weight-strong);
+  color: var(--navy-900);
+}
+
+.verdict__meta {
+  margin: 0;
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+/* --- Enrollment sample progress ---------------------------------------- */
+
+.sample-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.sample-track__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+}
+
+/* The filled slot says "Stored" as well as changing colour, so the state is
+   never carried by colour alone (AGENTS.md section 16). */
+.sample-track__slot--filled {
+  background: var(--chip-green-surface);
+  border-color: var(--green-700);
+}
+
+.sample-track__number {
+  font-size: var(--text-15);
+  font-weight: var(--weight-strong);
+  color: var(--navy-900);
+}
+
+.sample-track__state {
+  font-size: var(--text-10);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--muted-600);
+}
+
+.sample-track__slot--filled .sample-track__state {
+  color: var(--green-700);
+}
+
+@media (max-width: 1199px) {
+  /* Camera first, then the result: the operator looks at the student
+     before they look at the verdict (UI spec 7). */
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .sample-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The scan action sits where the register's save action does: fixed near
+     the bottom of the viewport, within thumb reach (UI spec 7). */
+  .desk .form-footer {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 5;
+    padding: var(--space-3) 0;
+    background: var(--paper-0);
+    border-top: var(--border-hairline) solid var(--line-200);
+  }
+}

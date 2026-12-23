@@ -1,0 +1,39 @@
+{% comment %}
+The navy camera frame on UI_Design/facial.png, reused by the capture screen
+(AGENTS.md 9.8: the 19th surface "reuses the verification desk camera panel").
+
+The gold oval guide and the scan line are inline SVG -- not an image, and not
+drawn by JavaScript -- so the frame looks right before any script has run and
+on a browser that runs none.
+
+Every camera state is also written in text beneath the frame (`[data-camera-
+status]`), because the camera must never be the only route: UI spec 9 asks
+for "descriptive camera-state text for users who cannot use the facial
+verification view".
+
+Context: camera_chip_key, camera_chip_label, camera_status, camera_hint
+Optional: engine_available
+{% endcomment %}
+<div class="camera">
+  <div class="camera__frame">
+    <span class="camera__label">LIVE CAMERA FEED</span>
+    <video class="camera__video" data-camera-video playsinline muted hidden
+           aria-label="Live camera feed"></video>
+    <svg class="camera__guide" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
+      <ellipse cx="160" cy="120" rx="76" ry="96" />
+      <line x1="60" y1="120" x2="260" y2="120" />
+    </svg>
+  </div>
+
+  <p class="camera__status" data-camera-status role="status">{{ camera_status }}</p>
+
+  {% if not engine_available %}
+    <p class="notice">
+      Face matching is unavailable on this installation because OpenCV is not
+      present. Every other screen works as normal, and attendance is recorded
+      from the manual register.
+    </p>
+  {% endif %}
+
+  <p class="notice">{{ camera_hint }}</p>
+</div>

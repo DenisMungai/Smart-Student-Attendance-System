@@ -1,0 +1,43 @@
+{% comment %}
+Enrollment progress, re-rendered by `face_capture_frame` after every sample.
+
+An `aria-live="polite"` region, so a stored sample or a refusal is announced
+rather than only drawn (UI spec 9). The count is read from the database
+every time, not tracked in the browser: what the screen claims is stored is
+what is stored.
+
+Context: student, state (ConsentState), sample_target, capture_note,
+         capture_outcome, profile_url
+{% endcomment %}
+<section class="panel" id="capture-progress" aria-live="polite">
+  <div class="panel__header">
+    <h2 class="panel__title">Stored samples</h2>
+    {% if state.is_complete %}
+      {% include "components/status_chip.html" with chip_key="good" chip_label="Enrollment complete" %}
+    {% else %}
+      {% include "components/status_chip.html" with chip_key="monitor" chip_label="Enrollment in progress" %}
+    {% endif %}
+  </div>
+
+  <div class="panel__body">
+    <p class="verdict__title">{{ state.templates }} of {{ sample_target }} samples stored</p>
+    <ol class="sample-track">
+      {% for index in sample_slots %}
+        <li class="sample-track__slot{% if index <= state.templates %} sample-track__slot--filled{% endif %}">
+          <span class="sample-track__number">{{ index }}</span>
+          <span class="sample-track__state">
+            {% if index <= state.templates %}Stored{% else %}Pending{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+
+    {% if capture_note %}<p class="notice">{{ capture_note }}</p>{% endif %}
+
+    {% if state.is_complete %}
+      <div class="form-footer">
+        <a class="btn btn--primary" href="{{ profile_url }}?tab=consent">Finish enrollment</a>
+      </div>
+    {% endif %}
+  </div>
+</section>

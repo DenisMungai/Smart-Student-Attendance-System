@@ -123,11 +123,21 @@ MATRIX: dict[str, AreaRule] = {
         LECTURER,
         own=(LECTURER,),
     ),
-    "faces": _rule(
-        "Face consent, enrollment and verification desk",
+    # Decision 6's single "Face consent, enrollment, desk" row splits in two.
+    # AGENTS.md section 11 grants a lecturer "their own courses, sessions,
+    # students, analysis, reports and face verification" -- face verification,
+    # and nothing further -- and `faceConsent.png` shows the Registry
+    # Administrator recording consent. Recording biometric consent is a
+    # registry act, so the desk and the consent screens are separate cells.
+    "faces.verify": _rule(
+        "Face verification desk",
         ADMIN,
         LECTURER,
         own=(LECTURER,),
+    ),
+    "faces.enroll": _rule(
+        "Face consent, enrollment and revocation",
+        ADMIN,
     ),
     "settings.profile": _rule(
         "Settings: own profile",

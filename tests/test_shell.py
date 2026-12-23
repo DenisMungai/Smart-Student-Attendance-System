@@ -165,9 +165,19 @@ def test_timetable_officer_is_barred_from_reports_but_reaches_courses(client, st
 
 @pytest.mark.django_db
 def test_placeholder_pages_name_the_build_order_step(client, admin_staff):
-    """Reports stopped being a placeholder at step 8; faces is the next one."""
+    """Faces stopped being a placeholder at step 9; settings is the last one."""
+    client.force_login(admin_staff)
+    content = client.get(reverse("settings")).content.decode()
+
+    assert "Settings" in content
+    assert "step 10" in content
+
+
+@pytest.mark.django_db
+def test_the_face_verification_link_now_reaches_a_real_screen(client, admin_staff):
+    """Build-order step 9 replaced the placeholder with the desk itself."""
     client.force_login(admin_staff)
     content = client.get(reverse("faces")).content.decode()
 
     assert "Face verification desk" in content
-    assert "step 9" in content
+    assert "step 9" not in content

@@ -25,7 +25,7 @@ from apps.students.models import YEAR_CHOICES, Student
 from core import permissions
 from core.forms import focus_first_error
 from core.mixins import RoleRequiredMixin
-from core.services import attendance_history, register, student_directory
+from core.services import attendance_history, faces, register, student_directory
 from core.services.academic_calendar import current_semester
 
 logger = logging.getLogger(__name__)
@@ -34,22 +34,13 @@ logger = logging.getLogger(__name__)
 #: not this screen's (AGENTS.md section 10.5).
 PAGE_SIZE = 25
 
-#: Profile tabs. Face consent is delivered by build-order step 9, but it stays
-#: routable: hiding it would change the screenshot's layout.
+#: Profile tabs. All three are real since build-order step 9 filled the
+#: third; the Face consent tab is rendered by `apps.faces`' own partial.
 TABS: tuple[tuple[str, str], ...] = (
     ("details", "Profile details"),
     ("attendance", "Attendance record"),
     ("consent", "Face consent"),
 )
-
-TAB_PENDING: dict[str, tuple[str, str]] = {
-    "consent": (
-        "No face consent on file",
-        "Face consent and enrolment are delivered at build-order step 9. "
-        "Uploading a photograph is not consent, and no biometric data exists "
-        "for this student.",
-    ),
-}
 
 
 class StudentScreenMixin(RoleRequiredMixin):
@@ -248,7 +239,6 @@ class StudentProfileView(StudentScreenMixin, DetailView):
                 "page_supporting": student.record_descriptor,
                 "tabs": TABS,
                 "active_tab": tab,
-                "tab_empty": TAB_PENDING.get(tab),
                 "standing": row.standing,
                 "rate_display": row.rate_display,
                 "counts": counts.as_dict(),
@@ -261,6 +251,10 @@ class StudentProfileView(StudentScreenMixin, DetailView):
                 {"record": record, "chip": register.chip_for(record.status)}
                 for record in attendance_history.records_for(student, current_semester())
             ]
+        if tab == "consent":
+            # Read only on the tab that shows it: the directory table and the
+            # other two tabs have no use for a consent lookup.
+            context.update(_consent_context(self.request.user, student))
         return context
 
 
@@ -325,6 +319,24 @@ class StudentRestoreView(StudentScreenMixin, View):
         messages.success(request, f"{student.full_name} was returned to the active directory.")
         logger.info("Student restored: %s by user=%s", student.student_id, request.user.pk)
         return redirect("student_profile", student_id=student.student_id)
+
+
+def _consent_context(user, student) -> dict[str, Any]:
+    """What the Face consent tab needs, including whether to offer the actions.
+
+    The panel itself is visible to anyone who may read the profile -- "no
+    face data is held for this student" is part of the record -- but the
+    three actions are offered only to a role that holds `faces.enroll`,
+    which is the administrator alone (design doc decision 6). Hiding them is
+    presentation; `apps.faces`' own views refuse the request (AGENTS.md 11).
+    """
+    return {
+        "consent_state": faces.consent_state(student),
+        "can_enroll": permissions.can_access(user, "faces.enroll"),
+        "face_consent_url": reverse("face_consent", args=[student.student_id]),
+        "face_capture_url": reverse("face_capture", args=[student.student_id]),
+        "face_revoke_url": reverse("face_revoke", args=[student.student_id]),
+    }
 
 
 def _attendance_chip_label(row) -> str:

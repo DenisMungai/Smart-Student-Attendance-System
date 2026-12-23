@@ -5,9 +5,10 @@ Student profile -- UI_Design/studentProfile.png, UI spec 6.5.
 Two columns: a navy summary card and quick actions on the left, the tab strip,
 detail grid and semester summary on the right.
 
-All three tabs are routable. "Issue attendance notice" is not offered: warnings
+All three tabs are real. "Issue attendance notice" is not offered: warnings
 arrive at build-order step 7, and a dead button is worse than an absent one
-(AGENTS.md section 9.8).
+(AGENTS.md section 9.8). The Face consent tab is rendered by the faces app's
+partial, so the biometric wording lives beside the models that enforce it.
 {% endcomment %}
 
 {% block page_header %}
@@ -75,9 +76,7 @@ arrive at build-order step 7, and a dead button is worse than an absent one
       {% elif active_tab == "attendance" %}
         {% include "students/_attendance_record.html" %}
       {% else %}
-        <section class="panel">
-          {% include "components/empty_state.html" with empty_title=tab_empty.0 empty_body=tab_empty.1 %}
-        </section>
+        {% include "faces/_consent_tab.html" %}
       {% endif %}
     </div>
   </div>

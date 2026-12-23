@@ -1,0 +1,80 @@
+{% comment %}
+The student profile's third tab (UI_Design/studentProfile.png).
+
+Replaces the placeholder that named build-order step 9. It states what is
+held about this student and offers the next action, which is the entry
+point to every face screen -- recording consent, capturing samples and
+withdrawing consent all start here.
+
+The actions are offered only to a role that holds `faces.enroll`; the panel
+itself is visible to anyone who may read the profile, because "no face data
+is held for this student" is part of the record.
+
+Context: student, consent_state, can_enroll, face_consent_url,
+         face_capture_url, face_revoke_url
+{% endcomment %}
+<section class="panel">
+  <div class="panel__header">
+    <h2 class="panel__title">Face consent</h2>
+    {% include "components/status_chip.html" with chip_key=consent_state.chip_key chip_label=consent_state.chip_label %}
+  </div>
+
+  <div class="panel__body">
+    <p class="notice">
+      Facial verification is optional. Manual attendance remains available for
+      {{ student.full_name }} whether or not consent is recorded, and uploading
+      a photograph is not consent.
+    </p>
+
+    <dl class="terms">
+      <div class="terms__row">
+        <dt class="terms__label">Consent</dt>
+        <dd class="terms__value">
+          {% if consent_state.is_recorded %}
+            Recorded by {{ consent_state.consent.granted_by.full_name }} on
+            {{ consent_state.consent.granted_at|date:"d F Y" }}
+          {% elif consent_state.is_revoked %}
+            Withdrawn by {{ consent_state.consent.revoked_by.full_name }} on
+            {{ consent_state.consent.revoked_at|date:"d F Y" }}
+          {% else %}
+            Not recorded
+          {% endif %}
+        </dd>
+      </div>
+      <div class="terms__row">
+        <dt class="terms__label">Stored data</dt>
+        <dd class="terms__value">
+          {% if consent_state.templates %}
+            {{ consent_state.templates }} encrypted face
+            template{{ consent_state.templates|pluralize }}; no raw camera image retained
+          {% else %}
+            No face template is stored for this student
+          {% endif %}
+        </dd>
+      </div>
+      <div class="terms__row">
+        <dt class="terms__label">Withdrawal</dt>
+        <dd class="terms__value">
+          Withdrawing consent deletes every stored template immediately and is logged
+        </dd>
+      </div>
+    </dl>
+
+    {% if can_enroll %}
+      <div class="form-footer">
+        {% if consent_state.is_recorded %}
+          <a class="btn btn--danger" href="{{ face_revoke_url }}">Withdraw consent</a>
+          {% if consent_state.is_complete %}
+            <a class="btn btn--secondary" href="{{ face_capture_url }}">Capture more samples</a>
+          {% else %}
+            <a class="btn btn--primary" href="{{ face_capture_url }}">
+              Capture {{ consent_state.samples_remaining }} more sample{{ consent_state.samples_remaining|pluralize }}
+            </a>
+          {% endif %}
+        {% else %}
+          <a class="btn btn--primary" href="{{ face_consent_url }}">Register face consent</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>

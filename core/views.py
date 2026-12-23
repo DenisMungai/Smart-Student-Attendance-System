@@ -6,9 +6,9 @@ and the attendance register with their own apps' views; step 7 replaces the
 last two Insights placeholders here — `OverviewView`
 (`UI_Design/dashboard.png`) and `AnalysisView` (`UI_Design/analytics.png`).
 
-Face verification and settings are still `PlaceholderView`, which is why
-that class stays; step 8 moved Reports out to `apps.reports`, where its
-screens live with the `GeneratedReport` model they write.
+Settings is the last `PlaceholderView`, which is why that class stays; step 8
+moved Reports out to `apps.reports` and step 9 moved face verification out to
+`apps.faces`, each to live beside the models its screens write.
 
 Both real views are thin by rule (AGENTS.md section 6): they read the request,
 call `core.services.analysis`, and render. Nothing here computes a
@@ -204,16 +204,6 @@ class AnalysisExportView(AnalysisView):
         )
         logger.info("Attendance analysis exported by user=%s", request.user.pk)
         return response
-
-
-class FaceVerificationView(PlaceholderView):
-    required_area = "faces"
-    nav_key = "faces"
-    breadcrumb = "Face verification"
-    eyebrow = "CONSENT-BASED VERIFICATION"
-    title = "Face verification desk"
-    supporting = "An optional accelerator for marking attendance, never the only method."
-    build_step = "step 9"
 
 
 class SettingsView(PlaceholderView):

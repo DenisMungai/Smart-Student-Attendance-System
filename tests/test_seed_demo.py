@@ -307,3 +307,29 @@ def test_the_attendance_history_is_the_same_on_every_machine(db):
 
     assert first == second
     assert len({profile.name for profile in first}) > 1
+
+
+def test_face_consent_is_seeded_for_one_student_and_no_template_is(seeded):
+    """Both consent chips are reachable on a fresh database (step 9).
+
+    A `FaceTemplate` is a derived patch of a real person's face. There is no
+    honest way to invent one, and committing a portrait to produce one would
+    be exactly what AGENTS.md section 12.3 forbids, so the seed stops at the
+    consent row.
+    """
+    from apps.faces.models import FaceConsent, FaceTemplate
+
+    consent = FaceConsent.objects.get()
+    assert consent.student.student_id == "STU-2023-0148"
+    assert consent.is_active is True
+    assert consent.granted_by.role == "ADMIN"
+
+    assert FaceTemplate.objects.count() == 0
+
+
+def test_a_second_run_does_not_duplicate_the_seeded_consent(seeded):
+    from apps.faces.models import FaceConsent
+
+    call_command("seed_demo", stdout=StringIO())
+
+    assert FaceConsent.objects.count() == 1

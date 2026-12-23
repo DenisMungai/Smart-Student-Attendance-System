@@ -392,7 +392,10 @@ def test_all_three_profile_tabs_are_routable(client, signed_in, student):
     assert "build-order step 6" not in attendance
 
     consent = client.get(url, {"tab": "consent"}).content.decode()
-    assert "build-order step 9" in consent
+    # The step-9 placeholder is gone; the tab now renders the real panel.
+    assert "build-order step 9" not in consent
+    assert "No face template is stored for this student" in consent
+    # Uploading a photograph is still not consent (AGENTS.md section 14).
     assert "not consent" in consent
 
 
