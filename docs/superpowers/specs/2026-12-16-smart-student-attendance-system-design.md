@@ -698,6 +698,57 @@ they are paragraphs now, still named by `aria-labelledby`.
 
 ---
 
+## 12.2 Staff accounts (added after step 10, at the user's request)
+
+The user asked for a way to create new accounts from the UI and chose
+**admin-only** over a public sign-up page. Nothing below opens a public route.
+
+Inspecting the build first changed what the work was. `lecturerRegister.png`
+already draws an **Account role** select, and `LecturerForm` already offered
+all four roles -- so an administrator could already create a faculty
+coordinator. The gaps were everything after that: `department` was required
+of every role although `StaffUser.department` is nullable precisely so an
+administrator need not have one; `assigned_courses` was offered whatever the
+role; and `visible_lecturers()` filters `role=LECTURER`, so a coordinator
+created that way **appeared on no screen afterwards** and their profile 404ed,
+leaving no way to set their password or deactivate them.
+
+- **D1 -- the surface is a fourth Settings tab, not a tenth sidebar item.**
+  The sidebar is fixed at nine entries by every screenshot and by a test.
+  Settings is already the Administration screen and already holds an
+  ADMIN-only tab. `settings.png` draws four tabs and step 10 left three, so a
+  **Staff** tab returns the strip to the screenshot's width.
+- **D2 -- it reuses the `lecturers.manage` cell.** Creating and deactivating
+  staff is the authority decision 6 already gave the administrator alone.
+  **Decision 6 is unchanged**, and no cell was invented.
+- **D3 -- `LecturerForm` became `StaffAccountForm`, with `LecturerForm` kept
+  as the subclass carrying the screenshot's wording.** Behaviour lives in the
+  base, wording in the subclass; `/lecturers/add/` is byte-for-byte the screen
+  `lecturerRegister.png` specifies, and its 50 existing tests are the guard.
+- **D4 -- department is required of a lecturer and of nobody else**, and a
+  non-lecturer is saved holding no courses whatever was posted. An empty
+  submission is judged as a lecturer, because the untouched control reads
+  Lecturer.
+- **D5 -- `visible_staff()` sits beside `visible_lecturers()`**, which is
+  untouched: `lecturers.png` lists lecturers and must keep doing so.
+- **D6 -- an administrator may not deactivate their own account.** An
+  application whose last administrator deactivated themselves cannot be
+  repaired from inside itself.
+- **D7 -- no new model, no migration, no new dependency.**
+- **D8 -- the account is created exactly as a lecturer's is:** unusable
+  password, `must_change_password`, invitation to the server console, never
+  an email and never a logged password (decision 16). The invitation now
+  names the role and the screen that issues the first password, which differ
+  by role.
+
+**One departure from the approved prompt.** Its acceptance criterion 3 asked
+that assigned courses be "absent for every other role". Hiding it on the role
+chosen needs the page to react before submission, which means JavaScript, and
+the stack forbids it (AGENTS.md section 7). The control is therefore always
+rendered, says "Lecturers only -- a course chosen for any other role is
+ignored", and `clean()` discards it. The *effect* the criterion asked for
+holds; the control is visible rather than absent.
+
 ## 13. Acceptance
 
 - All 18 screens exist, routable, and visually match their screenshot at

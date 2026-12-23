@@ -38,6 +38,8 @@ Notifications tab (AGENTS.md section 9.8).
         {% include "settings/_security_tab.html" %}
       {% elif active_tab == "system" %}
         {% include "settings/_system_tab.html" %}
+      {% elif active_tab == "staff" %}
+        {% include "settings/_staff_tab.html" %}
       {% else %}
         {% include "settings/_profile_tab.html" %}
       {% endif %}

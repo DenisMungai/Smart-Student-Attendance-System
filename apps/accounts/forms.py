@@ -14,7 +14,7 @@ form lives in `apps/policy/forms.py`, beside the model it writes.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, ClassVar
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
@@ -55,6 +55,16 @@ class StaffAuthenticationForm(AuthenticationForm):
 
 
 #: Placeholders transcribed verbatim from UI_Design/lecturerRegister.png.
+#: The Staff tab creates roles the screenshot never shows, so it supplies its
+#: own rather than prompting a registrar with a lecturer's name.
+STAFF_PLACEHOLDERS: dict[str, str] = {
+    "staff_id": "FAC-0021",
+    "full_name": "Grace Wanjiru",
+    "phone": "+254 711 443 229",
+    "email": "g.wanjiru@northbridge.ac.ke",
+    "assigned_courses": "Search and select courses",
+}
+
 LECTURER_PLACEHOLDERS: dict[str, str] = {
     "staff_id": "LEC-0142",
     "full_name": "Dr. Miriam Wambui",
@@ -70,9 +80,16 @@ LECTURER_FORM_NOTICE = (
     "after the record is saved."
 )
 
+#: The same sentence for a role the screenshot does not name.
+STAFF_FORM_NOTICE = (
+    "An account invitation will be sent to the staff member's university "
+    "email after the record is saved."
+)
 
-def _style_lecturer_form(form: forms.Form) -> None:
+
+def _style_lecturer_form(form: forms.Form, placeholders: dict[str, str] | None = None) -> None:
     """Assign the widget classes, exactly as `StudentForm` and `CourseForm` do."""
+    placeholders = LECTURER_PLACEHOLDERS if placeholders is None else placeholders
     for name, field in form.fields.items():
         if isinstance(field.widget, forms.SelectMultiple):
             field.widget.attrs["class"] = "field__multiselect"
@@ -80,24 +97,48 @@ def _style_lecturer_form(form: forms.Form) -> None:
             field.widget.attrs["class"] = "field__select"
         else:
             field.widget.attrs["class"] = "field__input"
-        if name in LECTURER_PLACEHOLDERS:
-            field.widget.attrs["placeholder"] = LECTURER_PLACEHOLDERS[name]
+        if name in placeholders:
+            field.widget.attrs["placeholder"] = placeholders[name]
 
 
-class LecturerForm(forms.ModelForm):
-    """Create or edit a lecturer account. Field order follows lecturerRegister.png.
+class StaffAccountForm(forms.ModelForm):
+    """Create or edit a staff account of any of the four roles.
 
-    Two things are decided here rather than in a view:
+    `lecturerRegister.png` already draws an **Account role** select, so a form
+    that creates any role is what the screenshots specify rather than a
+    departure from them. `LecturerForm` below is this form wearing the
+    screenshot's lecturer wording; the Settings screen's Staff tab uses this
+    one directly, with neutral labels.
+
+    Four things are decided here rather than in a view:
 
     * **Assigned courses is not a model field.** `Course.lecturer` is the FK,
       so the control is a `ModelMultipleChoiceField` whose `save()` writes the
       reverse side: courses chosen here get this lecturer, and courses dropped
       here lose one.
+    * **A department is required of a lecturer and of nobody else.**
+      `StaffUser.department` is nullable precisely because an administrator
+      belongs to the registry, not a teaching department -- the seeded
+      `amina.mwangi` has none. Demanding one of every role would make an
+      administrator impossible to create through a form.
+    * **Courses belong to lecturers only.** Whatever is posted, a non-lecturer
+      is saved holding none; the rule is here, not in the template, because a
+      template cannot enforce anything.
     * **A new account gets an unusable password.** No email is sent (design
       doc decision 16), so the account cannot be signed into until an
       administrator sets a password from the profile. `must_change_password`
       records that state and drives the directory's amber chip.
     """
+
+    #: Overridden by `LecturerForm` so the screenshot's wording survives.
+    field_labels: ClassVar[dict[str, str]] = {
+        "staff_id": "Staff ID",
+        "full_name": "Full name",
+        "department": "Department",
+        "phone": "Telephone number",
+        "email": "Email address",
+        "role": "Account role",
+    }
 
     assigned_courses = forms.ModelMultipleChoiceField(
         label="Assigned courses",
@@ -113,26 +154,38 @@ class LecturerForm(forms.ModelForm):
         ),
     )
 
+    #: Placeholders this form prompts with. `LecturerForm` swaps in the
+    #: screenshot's.
+    placeholders: ClassVar[dict[str, str]] = STAFF_PLACEHOLDERS
+
+    #: The gold notice under the grid.
+    notice: ClassVar[str] = STAFF_FORM_NOTICE
+
     class Meta:
         model = StaffUser
         fields = ["staff_id", "full_name", "department", "phone", "email", "role"]
-        labels = {
-            "staff_id": "Lecturer ID",
-            "full_name": "Lecturer name",
-            "department": "Department",
-            "phone": "Telephone number",
-            "email": "Email address",
-            "role": "Account role",
-        }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+
+        for name, label in self.field_labels.items():
+            self.fields[name].label = label
 
         self.fields["assigned_courses"].queryset = assignable_courses()
         self.fields["assigned_courses"].label_from_instance = _course_label
         self.fields["department"].queryset = Department.objects.all()
         self.fields["department"].empty_label = "Select a department"
-        self.fields["department"].required = True
+        # Required of a lecturer and of nobody else; `clean` decides, because
+        # the role is not known until the form is posted.
+        self.fields["department"].required = False
+        self.fields["department"].help_text = (
+            "Required for a lecturer. An administrator belongs to the registry "
+            "rather than a teaching department and may be left without one."
+        )
+        self.fields["assigned_courses"].help_text = (
+            "Lecturers only -- a course chosen for any other role is ignored. "
+            + str(self.fields["assigned_courses"].help_text)
+        )
         # The screenshot marks Telephone number with an asterisk even though
         # the model allows it blank.
         self.fields["phone"].required = True
@@ -143,7 +196,29 @@ class LecturerForm(forms.ModelForm):
                 "pk", flat=True
             )
 
-        _style_lecturer_form(self)
+        _style_lecturer_form(self, self.placeholders)
+
+    def clean(self) -> dict[str, Any]:
+        """Apply the two rules the role decides."""
+        cleaned = super().clean()
+        # An empty submission has chosen no role, and the control it did not
+        # touch reads Lecturer. Judging it as a lecturer is what the person
+        # looking at the form sees, and it keeps an empty post reporting the
+        # missing department rather than silently accepting one.
+        role = cleaned.get("role") or self.fields["role"].initial
+
+        if role == StaffUser.Role.LECTURER and not cleaned.get("department"):
+            self.add_error(
+                "department",
+                "A lecturer must belong to a department. Choose the one that holds their courses.",
+            )
+
+        if role and role != StaffUser.Role.LECTURER:
+            # Whatever was posted, a non-lecturer holds no courses:
+            # `Course.lecturer` only ever points at one.
+            cleaned["assigned_courses"] = self.fields["assigned_courses"].queryset.none()
+
+        return cleaned
 
     def clean_staff_id(self) -> str:
         return self.cleaned_data["staff_id"].strip()
@@ -218,6 +293,31 @@ class LecturerForm(forms.ModelForm):
             course.save()
 
 
+class LecturerForm(StaffAccountForm):
+    """`StaffAccountForm` wearing UI_Design/lecturerRegister.png's wording.
+
+    The screenshot names the first two fields "Lecturer ID" and "Lecturer
+    name", prompts with a lecturer's details and says "the lecturer's
+    university email" in the notice. None of that is right for a timetable
+    officer, so the wording lives here and the behaviour lives in the base.
+
+    The role select still offers all four roles, because the screenshot draws
+    it that way -- the Staff tab in Settings is the screen built for the
+    other three, but nothing here forbids them.
+    """
+
+    field_labels: ClassVar[dict[str, str]] = {
+        **StaffAccountForm.field_labels,
+        "staff_id": "Lecturer ID",
+        "full_name": "Lecturer name",
+    }
+    placeholders: ClassVar[dict[str, str]] = LECTURER_PLACEHOLDERS
+    notice: ClassVar[str] = LECTURER_FORM_NOTICE
+
+    class Meta(StaffAccountForm.Meta):
+        pass
+
+
 class LecturerPasswordResetForm(forms.Form):
     """An administrator sets a lecturer's password (design doc decision 16).
 
@@ -285,21 +385,30 @@ def _course_label(course: Course) -> str:
     return f"{course.code} · {course.title}"
 
 
-def log_invitation(lecturer: StaffUser) -> None:
+def log_invitation(staff: StaffUser) -> None:
     """Write the account invitation to the server console.
 
     Delivery is an explicit non-goal (design doc decision 16), so the
     invitation is logged rather than sent. The password is never part of it --
     there is none yet, and a logged password would be a password on disk.
+
+    The line names the role and the screen that actually issues the first
+    password, because the two differ: a lecturer's comes from the lecturer
+    profile, and every other role's from Settings -> Staff, which is the only
+    screen that lists them.
     """
+    is_lecturer = staff.role == StaffUser.Role.LECTURER
+    where = "the lecturer profile" if is_lecturer else "Settings -> Staff"
     logger.info(
-        "Lecturer account invitation: %s (%s) <%s> may sign in at %s once an "
-        "administrator sets an initial password from the lecturer profile. "
+        "%s account invitation: %s (%s) <%s> may sign in at %s once an "
+        "administrator sets an initial password from %s. "
         "No email was sent and no password is recorded here.",
-        lecturer.full_name,
-        lecturer.staff_id,
-        lecturer.email,
+        staff.get_role_display(),
+        staff.full_name,
+        staff.staff_id,
+        staff.email,
         reverse("login"),
+        where,
     )
 
 

@@ -28,17 +28,23 @@ from typing import Any
 
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import TemplateView
 
-from apps.accounts.forms import OwnPasswordChangeForm, StaffProfileForm
+from apps.accounts.forms import (
+    LecturerPasswordResetForm,
+    OwnPasswordChangeForm,
+    StaffAccountForm,
+    StaffProfileForm,
+)
 from apps.accounts.models import StaffUser
 from apps.policy.forms import SystemPolicyForm
 from apps.policy.models import SystemPolicy
 from core import permissions
 from core.forms import focus_first_error
 from core.mixins import RoleRequiredMixin
+from core.services import lecturer_directory
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +56,18 @@ TABS: tuple[tuple[str, str, str], ...] = (
     ("profile", "Profile", "settings-profile-form"),
     ("security", "Security", "settings-security-form"),
     ("system", "System", "settings-system-form"),
+    ("staff", "Staff", "settings-staff-form"),
 )
+
+#: Tabs an administrator alone is offered, and the matrix cell behind each.
+#: Hiding one is presentation; the cell on the view is the protection.
+ADMIN_ONLY_TABS: dict[str, str] = {
+    "system": "settings.policy",
+    # Creating and deactivating staff is the same authority as creating and
+    # deactivating lecturers, so it reuses that cell rather than inventing
+    # one. Decision 6 is unchanged.
+    "staff": "lecturers.manage",
+}
 
 DEFAULT_TAB = "profile"
 
@@ -86,8 +103,16 @@ class SettingsScreenMixin(RoleRequiredMixin):
         """Presentation only. Every policy view also requires the matrix cell."""
         return permissions.can_access(self.request.user, "settings.policy")
 
+    def can_manage_staff(self) -> bool:
+        """Presentation only. Every staff view also requires the matrix cell."""
+        return permissions.can_access(self.request.user, ADMIN_ONLY_TABS["staff"])
+
+    def may_open(self, tab: str) -> bool:
+        area = ADMIN_ONLY_TABS.get(tab)
+        return area is None or permissions.can_access(self.request.user, area)
+
     def visible_tabs(self) -> list[tuple[str, str, str]]:
-        return [tab for tab in TABS if tab[0] != "system" or self.can_edit_policy()]
+        return [tab for tab in TABS if self.may_open(tab[0])]
 
     def get_active_tab(self) -> str:
         requested = self.request.GET.get("tab", DEFAULT_TAB)
@@ -121,6 +146,7 @@ class SettingsScreenMixin(RoleRequiredMixin):
                 "active_tab": active,
                 "active_form_id": _form_id_for(tabs, active),
                 "can_edit_policy": self.can_edit_policy(),
+                "can_manage_staff": self.can_manage_staff(),
                 "account_chip_key": user.account_state.key,
                 "account_chip_label": ACCOUNT_CHIP_LABELS[user.account_state.key],
                 # D4: the screenshot prints 75, but 75 is exactly the number
@@ -132,21 +158,48 @@ class SettingsScreenMixin(RoleRequiredMixin):
                 "profile_url": reverse("settings_profile"),
                 "security_url": reverse("settings_security"),
                 "system_url": reverse("settings_system"),
+                "staff_url": reverse("settings_staff"),
             }
         )
         context.setdefault("profile_form", self.get_profile_form())
         context.setdefault("password_form", self.get_password_form())
         if self.can_edit_policy():
             context.setdefault("policy_form", self.get_policy_form())
+        if self.can_manage_staff():
+            context.setdefault("staff_form", self.get_staff_form())
+            context.update(self.get_staff_context())
         return context
+
+    def get_staff_form(self) -> StaffAccountForm:
+        return StaffAccountForm()
+
+    def get_staff_context(self) -> dict[str, Any]:
+        """The Staff tab's table and its toolbar."""
+        rows = lecturer_directory.filter_staff(
+            lecturer_directory.visible_staff(),
+            search=self.request.GET.get("q", ""),
+            role=self.request.GET.get("role", ""),
+        )
+        return {
+            "staff_rows": rows,
+            "staff_count": rows.count(),
+            "staff_notice": StaffAccountForm.notice,
+            "staff_search": self.request.GET.get("q", ""),
+            "staff_role": self.request.GET.get("role", ""),
+            "role_options": StaffUser.Role.choices,
+            # The signed-in administrator, so the table can refuse to offer
+            # them a control that would lock the registry out of itself (D4).
+            "own_pk": self.request.user.pk,
+        }
 
 
 class SettingsView(SettingsScreenMixin, TemplateView):
     """`/settings/` -- renders the tab named by `?tab=` (UI_Design/settings.png)."""
 
     def get(self, request, *args: Any, **kwargs: Any):
-        if request.GET.get("tab") == "system" and not self.can_edit_policy():
-            return self.render_forbidden(request, "settings.policy")
+        requested = request.GET.get("tab", "")
+        if requested in ADMIN_ONLY_TABS and not self.may_open(requested):
+            return self.render_forbidden(request, ADMIN_ONLY_TABS[requested])
         self.active_tab = self.get_active_tab()
         return super().get(request, *args, **kwargs)
 
@@ -248,3 +301,113 @@ def _policy_confirmation(changed: list[str]) -> str:
         return f"System policy saved: {changed[0]} was changed."
     listed = f"{', '.join(changed[:-1])} and {changed[-1]}"
     return f"System policy saved: {listed} were changed."
+
+
+class StaffScreenMixin(SettingsScreenMixin):
+    """The Staff tab's shared guard and lookup.
+
+    `lecturers.manage` rather than a new matrix cell: creating and
+    deactivating staff is the authority decision 6 already granted to the
+    administrator alone, and inventing a cell would mean editing the matrix
+    for no new idea.
+    """
+
+    required_area = ADMIN_ONLY_TABS["staff"]
+    active_tab = "staff"
+
+    def get(self, request, *args: Any, **kwargs: Any):
+        return redirect(_tab_url("staff"))
+
+    def get_staff_member(self, staff_id: str) -> StaffUser:
+        return get_object_or_404(lecturer_directory.visible_staff(), staff_id=staff_id)
+
+    def refuse_self(self, request, staff: StaffUser, action: str) -> bool:
+        """An administrator may not do this to their own account (D4).
+
+        An application whose last administrator demoted themselves cannot be
+        repaired from inside itself, so the refusal is a rule rather than a
+        warning.
+        """
+        if staff.pk != request.user.pk:
+            return False
+        messages.error(
+            request,
+            f"You cannot {action} your own account. Ask another administrator.",
+        )
+        return True
+
+
+class StaffCreateView(StaffScreenMixin, TemplateView):
+    """POST the Staff tab's create form: a new account of any role."""
+
+    def post(self, request, *args: Any, **kwargs: Any):
+        form = StaffAccountForm(request.POST)
+        if not form.is_valid():
+            focus_first_error(form)
+            return self.render_to_response(
+                self.get_context_data(staff_form=form, active_tab="staff")
+            )
+
+        staff = form.save()
+        messages.success(
+            request,
+            f"{staff.get_role_display()} account created for {staff.full_name} "
+            f"({staff.staff_id}). The invitation was written to the server "
+            "console; set an initial password before they can sign in.",
+        )
+        logger.info(
+            "Settings: staff account created %s role=%s by user=%s",
+            staff.staff_id,
+            staff.role,
+            request.user.pk,
+        )
+        return redirect(_tab_url("staff"))
+
+
+class StaffPasswordView(StaffScreenMixin, TemplateView):
+    """An administrator sets any staff member's password, not only a lecturer's.
+
+    Reuses `LecturerPasswordResetForm`, which already validates against the
+    project's validators and logs that a password changed without logging
+    what it was.
+    """
+
+    def post(self, request, *args: Any, **kwargs: Any):
+        staff = self.get_staff_member(kwargs["staff_id"])
+        form = LecturerPasswordResetForm(request.POST, lecturer=staff)
+        if not form.is_valid():
+            messages.error(request, _first_error(form))
+            return redirect(_tab_url("staff"))
+
+        form.save()
+        messages.success(
+            request,
+            f"A new password was set for {staff.full_name} ({staff.staff_id}). "
+            "The account is marked Pending reset until they choose their own.",
+        )
+        return redirect(_tab_url("staff"))
+
+
+class StaffDeactivateView(StaffScreenMixin, TemplateView):
+    """Deactivate any staff account. Nothing here deletes a record."""
+
+    def post(self, request, *args: Any, **kwargs: Any):
+        staff = self.get_staff_member(kwargs["staff_id"])
+        if self.refuse_self(request, staff, "deactivate"):
+            return redirect(_tab_url("staff"))
+
+        staff.is_active = False
+        staff.save(update_fields=["is_active"])
+        messages.success(
+            request,
+            f"{staff.full_name} ({staff.staff_id}) was deactivated. Their "
+            "courses and attendance history are retained.",
+        )
+        logger.info("Settings: staff deactivated %s by user=%s", staff.staff_id, request.user.pk)
+        return redirect(_tab_url("staff"))
+
+
+def _first_error(form) -> str:
+    for errors in form.errors.values():
+        return errors[0]
+    return "That form could not be submitted."

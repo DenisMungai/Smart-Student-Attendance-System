@@ -3265,3 +3265,24 @@ summary:focus-visible,
     overflow-y: auto;
   }
 }
+
+/* --- Settings: the Staff tab ----------------------------------------- */
+
+/* The row menu holds a two-field password form rather than a single link,
+   so it needs room the directory menus never did. */
+.row-menu__panel .staff-reset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: var(--border-hairline) solid var(--line-200);
+}
+
+.settings-staff-form .form-grid {
+  margin-bottom: var(--space-5);
+}
+
+.settings-staff-form .notice {
+  margin-top: var(--space-5);
+  margin-bottom: var(--space-2);
+}
