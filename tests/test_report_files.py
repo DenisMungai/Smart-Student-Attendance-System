@@ -286,6 +286,81 @@ def test_the_pdf_prints_the_table_it_was_given():
     assert "Students below 75%".upper() in text.upper()
 
 
+def test_the_pdf_prints_markup_in_a_name_instead_of_interpreting_it():
+    """A name is text. ReportLab's `Paragraph` would read it as markup.
+
+    `Paragraph` parses a small HTML dialect, so a course titled with a tag
+    would be interpreted rather than printed. Whoever can name a record would
+    then be deciding part of the document's structure.
+    """
+    rows = (
+        (
+            report_builder.Cell("<b>Computing</b> & <i>Informatics</i>"),
+            report_builder.Cell("486"),
+            report_builder.Cell("304"),
+            report_builder.Cell("91%", tone="good"),
+            report_builder.Cell("9%"),
+        ),
+    )
+    text = pdf_text(sample(rows=rows))
+
+    # ReportLab starts a new text-show operation at each `<` it prints, so the
+    # tags come back as separate fragments. That they come back at all is the
+    # point: interpreted markup would have drawn a bold "Computing" and no
+    # angle bracket anywhere.
+    assert "<b>Computing</b>&<i>Informatics</i>" in "".join(text.split())
+
+
+def test_the_pdf_does_not_fetch_a_remote_image_named_in_a_cell(tmp_path):
+    """The injection this closes, proven by a server that is never called.
+
+    ReportLab honours `<img src>` in paragraph text for both a local path and
+    an http URL. A timetable officer may name a course and is barred from
+    reports entirely, so an unescaped title would read a file off the server,
+    or call a host of their choosing, when an administrator generates the
+    report. The loopback server below stands in for that host: the assertion
+    is that it receives nothing.
+    """
+    import http.server
+    import socketserver
+    import threading
+
+    hits: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args: object) -> None:
+            pass
+
+        def do_GET(self) -> None:  # noqa: N802 - http.server's own spelling
+            hits.append(self.path)
+            self.send_response(404)
+            self.end_headers()
+
+    server = socketserver.TCPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        secret = tmp_path / "secret.txt"
+        secret.write_text("not for a reader", encoding="utf-8")
+        rows = (
+            (
+                report_builder.Cell(f'<img src="http://127.0.0.1:{port}/pixel.png"/>'),
+                report_builder.Cell(f'<img src="{secret}"/>'),
+                report_builder.Cell("304"),
+                report_builder.Cell("91%"),
+                report_builder.Cell("9%"),
+            ),
+        )
+        blob = render_pdf(sample(rows=rows))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert blob.startswith(b"%PDF")
+    assert hits == []
+    assert b"not for a reader" not in blob
+
+
 def test_an_empty_report_still_renders_in_every_format():
     """A period with no saved register is a valid report, not a crash."""
     empty = sample(rows=())
