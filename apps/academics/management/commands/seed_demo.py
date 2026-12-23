@@ -48,7 +48,9 @@ from apps.academics.models import (
 )
 from apps.attendance.models import AttendanceRecord, AttendanceWarning, RegisterSaveAudit
 from apps.policy.models import SystemPolicy
+from apps.reports.models import GeneratedReport
 from apps.students.models import Student
+from core.services import exports, report_builder
 from core.services import warnings as warning_service
 from core.services.academic_calendar import set_current_semester
 from core.services.session_planner import generate_sessions
@@ -91,6 +93,13 @@ WEEKS_STILL_TO_TEACH = 6
 #: warnings screen shows issued stages, few enough that it also shows the
 #: amber Monitor rows nobody has acted on yet.
 SEEDED_WARNINGS = 4
+
+#: The two rows UI_Design/reports.png shows in the Recent panel: one
+#: university-wide monthly PDF, one single-course XLSX.
+SEEDED_REPORTS: tuple[tuple[str, str, str], ...] = (
+    ("MONTH", "PDF", ""),
+    ("MONTH", "XLSX", "CSC 214"),
+)
 
 
 def semester_window(today: date) -> tuple[date, date]:
@@ -221,6 +230,7 @@ class Command(BaseCommand):
         self._seed_courses(tally, semester)
         self._seed_attendance(tally)
         self._seed_warnings(tally)
+        self._seed_reports(tally)
 
         set_current_semester(semester)
 
@@ -479,3 +489,55 @@ class Command(BaseCommand):
             except warning_service.WarningNotWarranted:
                 continue
             tally.record("warnings", True)
+
+    def _seed_reports(self, tally: SeedTally) -> None:
+        """Two generated reports, so the Recent panel and the archive are not empty.
+
+        Generated through the real builder and the real renderers, not faked:
+        a seeded row whose file did not exist would make the archive claim
+        something the download view could not deliver. The two match the
+        shapes `UI_Design/reports.png` lists -- a university-wide monthly PDF
+        and a single-course XLSX.
+        """
+        if GeneratedReport.objects.exists():
+            tally.record("reports", False)
+            return
+
+        actor = get_user_model().objects.filter(role="ADMIN").order_by("staff_id").first()
+        if actor is None:
+            return
+
+        policy = SystemPolicy.load()
+        period = report_builder.resolve_period("MONTH", timezone.localdate())
+        students = Student.objects.filter(status=Student.Status.ACTIVE)
+
+        for period_key, file_format, course_code in SEEDED_REPORTS:
+            course = Course.objects.filter(code=course_code).first() if course_code else None
+            courses, scoped_students = report_builder.narrow(
+                Course.objects.filter(is_active=True),
+                students,
+                department=None,
+                course=course,
+            )
+            scope = report_builder.scope_for(
+                period=period,
+                department=None,
+                course=course,
+                student=None,
+                own_scoped=False,
+                actor=actor,
+            )
+            data = report_builder.build(
+                report_type=report_builder.COURSE if course else period.report_type,
+                period=report_builder.resolve_period(period_key, timezone.localdate()),
+                courses=courses,
+                students=scoped_students,
+                scope_label=scope["label"],
+                scope=scope,
+                institution=policy.institution_name,
+                generated_by=exports.generated_by_label(actor),
+                generated_at=timezone.localtime(),
+                policy=policy,
+            )
+            GeneratedReport.objects.record(data=data, actor=actor, file_format=file_format)
+            tally.record("reports", True)

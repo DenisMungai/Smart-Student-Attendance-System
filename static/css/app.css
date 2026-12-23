@@ -2461,3 +2461,330 @@ summary:focus-visible,
     width: 100%;
   }
 }
+
+/* ===================================================================== */
+/* Reports centre (UI spec 6.10, UI_Design/reports.png)                   */
+/* ===================================================================== */
+
+/* The filter row and the three report cards share one bordered surface,
+   exactly as the screenshot shows them. `Schedule report` is absent: it has
+   no specified behaviour and AGENTS.md section 9.8 lists it as a sanctioned
+   removal, so the row ends after the three selects. */
+.report-filters__form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5);
+}
+
+.report-filters__field {
+  flex: 0 1 auto;
+}
+
+/* Pill-shaped, as the screenshot draws them, and the same height as every
+   other control in the application. */
+.pill-select {
+  height: var(--control-height);
+  padding: 0 var(--space-4);
+  background: var(--paper-0);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--text-12);
+  font-weight: var(--weight-control);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-pill);
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.report-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+}
+
+.report-card--invalid {
+  border-color: var(--oxblood-600);
+}
+
+.report-card__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-15);
+  font-weight: var(--weight-strong);
+  color: var(--navy-900);
+}
+
+.report-card__description {
+  font-size: var(--text-12);
+  line-height: var(--leading-snug);
+  color: var(--muted-600);
+}
+
+.report-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  /* The actions sit on the card's bottom edge however long the description
+     above them runs, so three cards of different heights still line up. */
+  margin-top: auto;
+}
+
+.report-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.report-card__select {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  background: var(--paper-0);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--text-12);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-control);
+}
+
+.report-card__field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* --- Report preview (UI spec 6.12, UI_Design/reportPreview.png) -------- */
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.preview-toolbar__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.preview-toolbar__label {
+  font-size: var(--text-12);
+  font-weight: var(--weight-control);
+  color: var(--ink-900);
+}
+
+.preview-toolbar__actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* The document itself: white paper inside the panel, which is what makes it
+   read as a record rather than as another screen. */
+.report-document {
+  margin: 0 var(--space-5) var(--space-5);
+  padding: var(--space-6);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+}
+
+.report-document__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-bottom: var(--space-4);
+  /* The heavy navy rule the screenshot draws under the masthead. */
+  border-bottom: var(--focus-ring-width) solid var(--navy-900);
+}
+
+.report-document__eyebrow {
+  display: block;
+  font-size: var(--text-10);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--oxblood-600);
+}
+
+.report-document__title {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-17);
+  font-weight: var(--weight-strong);
+  color: var(--navy-900);
+}
+
+.report-document__meta {
+  margin-top: var(--space-1);
+  font-size: var(--text-12);
+  color: var(--muted-600);
+}
+
+.report-document__issued {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: right;
+}
+
+.report-document__issued-label,
+.report-document__issued-date {
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+.report-document__issued-name {
+  font-size: var(--text-12);
+  font-weight: var(--weight-strong);
+  color: var(--ink-900);
+}
+
+.report-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
+}
+
+/* The summary cells are the metric_card component, read at document scale.
+   The tone colours the value, and the value still reads as words beside it,
+   so colour is never the only signal. */
+.report-summary .metric-card__value {
+  font-size: var(--text-22);
+  line-height: var(--leading-tight);
+}
+
+.report-summary .metric-card__value--good { color: var(--green-700); }
+.report-summary .metric-card__value--monitor { color: var(--amber-700); }
+.report-summary .metric-card__value--warning { color: var(--oxblood-600); }
+.report-summary .metric-card__value--blue { color: var(--blue-700); }
+
+/* The document's table is the register's, set flush with the document's own
+   padding rather than the panel's (UI spec 6.10). */
+.report-document .data-table th:first-child,
+.report-document .data-table td:first-child {
+  padding-left: 0;
+}
+
+.report-document .data-table th:last-child,
+.report-document .data-table td:last-child {
+  padding-right: 0;
+}
+
+.report-document .empty-state {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ===================================================================== */
+/* Print: the document, and nothing around it                             */
+/* ===================================================================== */
+
+@media print {
+  .skip-link,
+  .sidebar,
+  .topbar,
+  .shell__drawer-backdrop,
+  .page-header,
+  .messages,
+  .preview-toolbar {
+    display: none;
+  }
+
+  .shell,
+  .shell__main {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+
+  .page-body {
+    padding: 0;
+    background: var(--paper-0);
+  }
+
+  .panel,
+  .report-document {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A long table reprints its header on every page, which is the screen's
+     equivalent of the PDF renderer's repeatRows. */
+  .data-table thead {
+    display: table-header-group;
+  }
+
+  .data-table tr {
+    break-inside: avoid;
+  }
+}
+
+/* ===================================================================== */
+/* Reports: responsive (UI spec 7)                                        */
+/* ===================================================================== */
+
+@media (max-width: 1199px) {
+  /* Two cards beside each other and the third below, so none of them is
+     narrower than its format selector needs. */
+  .report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-filters__form {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767px) {
+  .report-grid,
+  .report-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-filters__form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pill-select,
+  .report-filters__field {
+    width: 100%;
+  }
+
+  .report-document {
+    padding: var(--space-4);
+  }
+
+  .report-document__head {
+    flex-direction: column;
+  }
+
+  .report-document__issued {
+    text-align: left;
+  }
+
+  .preview-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

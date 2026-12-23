@@ -1,0 +1,25 @@
+{% comment %}
+One row per archived report. `Download` is a real control with an accessible
+name that says which report it downloads, rather than an icon repeated down
+the column (AGENTS.md section 16).
+{% endcomment %}
+{% load format_tags %}
+{% for report in reports %}
+  <tr>
+    <th scope="row" class="data-table__strong">
+      <a href="{{ report.get_absolute_url }}">{{ report.name }}</a>
+    </th>
+    <td>{{ report.get_report_type_display }}</td>
+    <td>{{ report.scope_label }}</td>
+    <td>{{ report.generated_by.display_name }}</td>
+    <td>{{ report.generated_at|academic_date }}</td>
+    <td>
+      {% include "components/status_chip.html" with chip_key=report.format_chip chip_label=report.format %}
+    </td>
+    <td>
+      <a class="btn btn--secondary btn--row" href="{{ report.download_url }}">
+        Download<span class="visually-hidden"> {{ report.name }} as {{ report.format }}</span>
+      </a>
+    </td>
+  </tr>
+{% endfor %}

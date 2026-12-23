@@ -244,9 +244,19 @@ Django apps, each owning its entities:
 ### `reports`
 - **`GeneratedReport`** — `name`, `report_type`
   (`DAILY` | `WEEKLY` | `MONTHLY` | `COURSE` | `STUDENT`), `scope` (JSON:
-  department / course / student / period), `period_start`, `period_end`,
-  `generated_by` FK, `generated_at`, `format` (`PDF` | `XLSX` | `CSV`),
-  `file`. Backs the "Recent reports" archive.
+  department / course / student / period, plus the readable `label` the
+  archive prints), `period_start`, `period_end`, `generated_by` FK (PROTECT —
+  a report outlives its author's deactivation), `generated_at`, `format`
+  (`PDF` | `XLSX` | `CSV`), `file`, and `payload` (JSON). Backs the "Recent
+  reports" archive.
+
+  `payload` holds the report builder's output as it stood when the report was
+  issued; see decision 17. `file` is stored under `REPORT_STORAGE_ROOT`
+  (`private/reports/`), **outside `MEDIA_ROOT`**, with a
+  `secrets.token_urlsafe` component in its name, and is reachable only
+  through the authenticated, role-checked download view — a generated report
+  names students and their attendance, which §17 forbids serving from an
+  unauthenticated path.
 
 ### `policy`
 - **`SystemPolicy`** — singleton. `at_risk_threshold` (default 75),
@@ -391,6 +401,32 @@ These were not specified and are my calls. They are cheap to change.
     development the invitation is written to the server console. The
     screenshots' "an account invitation will be sent" and "managed by ICT
     Services" copy is retained, with a short development note beside it.
+
+17. **The report period selector resolves the first report card.**
+    `reports.png` shows three report cards, but brief G requires five report
+    types and `report_type` holds five. `reportPreview.png` settles which
+    reading is right: it is a *monthly* report, which is not one of the three
+    cards, so the three cards cannot be the whole set. The `Report period`
+    filter therefore selects the granularity of the first card, which
+    retitles itself — Today → "Daily attendance report", This week → Weekly,
+    This month → Monthly. All five types are reachable, the screenshot's
+    three-card grid is unchanged, and the preview's own title becomes
+    reproducible. The card's description names the resolved period in words
+    ("Class-by-class presence for 01–31 October 2026"), so the retitling is
+    never silent.
+
+18. **A generated report is a snapshot, not a live view.**
+    `GeneratedReport.payload` stores the builder's output, and the preview,
+    the download and every later re-export render that stored payload rather
+    than re-querying. Re-querying would let a report issued on 3 November
+    quietly change when November's registers are saved — the same argument as
+    `AttendanceWarning.attendance_rate_at_issue`. It is what makes a report an
+    official record rather than a view of today's database.
+
+    The two format buttons beside the preview re-render from that same stored
+    payload, so an exported XLSX cannot disagree with the PDF beside it, and
+    re-exporting writes no second `GeneratedReport` row: it is the same
+    report, read differently.
 
 ---
 

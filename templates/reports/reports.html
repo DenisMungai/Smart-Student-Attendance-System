@@ -1,0 +1,107 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Reports centre -- UI_Design/reports.png, UI spec 6.10.
+
+Filter panel, three report-type cards, Recent generated reports.
+
+Two sanctioned removals (AGENTS.md section 9.8): `Create custom report` and
+`Schedule report` have no specified behaviour and no backing model, so the
+page header carries no action at all -- section 9.3 asks for one only "when
+the page has a clear create or export task", and here the generate actions
+live on the cards where the thing being created is named.
+
+`Generate PDF` is the opposite case. The model supports three formats, so each
+card carries a real selector rather than a button that lies about its output
+(design doc decision 15).
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel report-filters">
+    <h2 class="visually-hidden">Report scope</h2>
+    <form class="report-filters__form" method="get" action="{{ reports_url }}" data-toolbar>
+      {% for field in filters %}
+        <div class="report-filters__field">
+          <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn--secondary toolbar__apply">Apply filters</button>
+    </form>
+
+    <div class="report-grid">
+      {% for card in cards %}
+        <article class="report-card{% if card.has_errors %} report-card--invalid{% endif %}">
+          <h3 class="report-card__title">{{ card.title }}</h3>
+          <p class="report-card__description">{{ card.description }}</p>
+
+          <form class="report-card__form" method="post" action="{{ reports_url }}">
+            {% csrf_token %}
+            {% for name, value in carried.items %}
+              <input type="hidden" name="{{ name }}" value="{{ value }}">
+            {% endfor %}
+            <input type="hidden" name="report_type" value="{{ card.report_type }}">
+
+            {% if card.needs_student %}
+              <div class="report-card__field">
+                <label class="visually-hidden" for="student-{{ card.report_type }}">
+                  Student for the {{ card.title|lower }}
+                </label>
+                <select class="report-card__select"
+                        id="student-{{ card.report_type }}"
+                        name="student"
+                        {% if card.has_errors %}aria-describedby="error-{{ card.report_type }}"{% endif %}>
+                  <option value="">Choose a student</option>
+                  {% for option in card.form.fields.student.queryset %}
+                    <option value="{{ option.pk }}" {% if card.form.data.student == option.pk|stringformat:"s" %}selected{% endif %}>{{ option.full_name }} &middot; {{ option.student_id }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            <div class="report-card__actions">
+              <div class="report-card__field">
+                <label class="visually-hidden" for="format-{{ card.report_type }}">
+                  Format for the {{ card.title|lower }}
+                </label>
+                <select class="report-card__select" id="format-{{ card.report_type }}" name="format">
+                  {% for value, label in card.form.fields.format.choices %}
+                    <option value="{{ value }}" {% if card.has_errors and card.form.data.format == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <button type="submit" class="btn btn--secondary">Generate</button>
+            </div>
+
+            {% if card.has_errors %}
+              <ul class="field__errors" id="error-{{ card.report_type }}">
+                {% for field in card.form %}
+                  {% for error in field.errors %}<li class="field__error">{{ error }}</li>{% endfor %}
+                {% endfor %}
+                {% for error in card.form.non_field_errors %}<li class="field__error">{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__header">
+      <h2 class="panel__title">Recent generated reports</h2>
+      <a class="panel__action" href="{{ archive_url }}">View archive &rarr;</a>
+    </div>
+
+    {% if recent %}
+      {% include "components/data_table.html" with table_caption="The five most recently generated reports, with their scope, who generated them and the format they were produced in." table_head_template="reports/_recent_head.html" table_body_template="reports/_recent_rows.html" %}
+    {% elif lecturer_scoped %}
+      {% include "components/empty_state.html" with empty_title="You have not generated a report yet" empty_body="A lecturer sees the reports they generated themselves. Generate one above and it will be listed here and in the archive." %}
+    {% else %}
+      {% include "components/empty_state.html" with empty_title="No report has been generated yet" empty_body="Nothing has been generated from this registry's attendance records. Choose a period above and generate the first report; it will appear here and in the archive." %}
+    {% endif %}
+  </section>
+{% endblock %}

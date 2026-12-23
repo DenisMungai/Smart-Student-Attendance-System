@@ -26,7 +26,7 @@ urlpatterns = [
     # Warnings hangs off analysis because warnings.png shows Analysis active
     # in the sidebar; the views live in apps.attendance with the model.
     path("analysis/warnings/", include("apps.attendance.warning_urls")),
-    path("reports/", core_views.ReportsView.as_view(), name="reports"),
+    path("reports/", include("apps.reports.urls")),
     path("face-verification/", core_views.FaceVerificationView.as_view(), name="faces"),
     path("settings/", core_views.SettingsView.as_view(), name="settings"),
     path("admin/", admin.site.urls),

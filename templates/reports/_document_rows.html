@@ -1,0 +1,19 @@
+{% comment %}
+The report's rows, exactly as the builder produced them. Nothing is computed
+here: a cell carrying a tone becomes a status chip, and every other cell is
+its text. A chip always carries its own value as text, so colour is never the
+only signal (AGENTS.md section 16).
+{% endcomment %}
+{% for row in data.rows %}
+  <tr>
+    {% for cell in row %}
+      {% if forloop.first %}
+        <th scope="row" class="data-table__strong">{{ cell.text }}</th>
+      {% elif cell.tone %}
+        <td>{% include "components/status_chip.html" with chip_key=cell.tone chip_label=cell.text %}</td>
+      {% else %}
+        <td>{{ cell.text }}</td>
+      {% endif %}
+    {% endfor %}
+  </tr>
+{% endfor %}

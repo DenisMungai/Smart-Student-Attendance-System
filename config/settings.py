@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.students",
     "apps.attendance",
     "apps.policy",
+    "apps.reports",
     # Installed for its template tag libraries (core/templatetags/), which the
     # shared components load. It owns no models.
     "core",
@@ -105,6 +106,14 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Generated reports are NOT media. MEDIA_ROOT is served without
+# authentication -- by the web server in production and by Django while
+# DEBUG is on -- and a report names students and the sessions they missed.
+# Report files therefore live here, outside MEDIA_ROOT and off every URL
+# map, and are reachable only through the role-checked download view
+# (AGENTS.md section 17). `private/` is git-ignored.
+REPORT_STORAGE_ROOT = BASE_DIR / "private" / "reports"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

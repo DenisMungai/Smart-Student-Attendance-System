@@ -165,8 +165,9 @@ def test_timetable_officer_is_barred_from_reports_but_reaches_courses(client, st
 
 @pytest.mark.django_db
 def test_placeholder_pages_name_the_build_order_step(client, admin_staff):
+    """Reports stopped being a placeholder at step 8; faces is the next one."""
     client.force_login(admin_staff)
-    content = client.get(reverse("reports")).content.decode()
+    content = client.get(reverse("faces")).content.decode()
 
-    assert "Reports centre" in content
-    assert "step 8" in content
+    assert "Face verification desk" in content
+    assert "step 9" in content

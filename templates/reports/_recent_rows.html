@@ -1,0 +1,18 @@
+{% comment %}
+One row per recently generated report. The format is a chip that always
+carries its own text, so colour is never the only signal (section 16).
+{% endcomment %}
+{% load format_tags %}
+{% for report in recent %}
+  <tr>
+    <th scope="row" class="data-table__strong">
+      <a href="{{ report.get_absolute_url }}">{{ report.name }}</a>
+    </th>
+    <td>{{ report.scope_label }}</td>
+    <td>{{ report.generated_by.display_name }}</td>
+    <td>{{ report.generated_at|academic_date }}</td>
+    <td>
+      {% include "components/status_chip.html" with chip_key=report.format_chip chip_label=report.format %}
+    </td>
+  </tr>
+{% endfor %}
