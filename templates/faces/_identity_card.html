@@ -1,0 +1,23 @@
+{% comment %}
+The navy identity card on UI_Design/faceConsent.png.
+
+The same `.summary-card` the student profile already renders -- avatar
+initials, serif name, student id, placement -- with the consent chip in
+place of the directory's status chip. The chip always carries its text, so
+colour is never the only signal (AGENTS.md section 16).
+
+Context: student, state (core.services.faces.ConsentState)
+{% endcomment %}
+<section class="summary-card">
+  <span class="summary-card__avatar" aria-hidden="true">
+    {% if student.photo_url %}
+      <img src="{{ student.photo_url }}" alt="">
+    {% else %}
+      {{ student.initials }}
+    {% endif %}
+  </span>
+  <h2 class="summary-card__name">{{ student.full_name }}</h2>
+  <p class="summary-card__id">{{ student.student_id }}</p>
+  <p class="summary-card__placement">{{ student.programme.name }} &middot; {{ student.year_label }}</p>
+  {% include "components/status_chip.html" with chip_key=state.chip_key chip_label=state.chip_label %}
+</section>

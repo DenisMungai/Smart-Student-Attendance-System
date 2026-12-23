@@ -1,0 +1,94 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Register face consent -- UI_Design/faceConsent.png, UI spec 6.13.
+
+Two columns: the same navy `.summary-card` the student profile renders, and
+a "Consent and privacy" panel. The four bordered rows are a `<dl>` rather
+than divs, because they are label/value pairs and a screen reader should
+read them as such (AGENTS.md section 16).
+
+Both actions post this one form and write the same `FaceConsent` row; they
+differ only in where they go next (D4). Neither can write a row with the
+checkbox clear -- that is a field error below the control, not a disabled
+button.
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" with action_label="Save consent" action_form="consent-form" action_name="action" action_value="save" %}
+{% endblock %}
+
+{% block content %}
+  <form class="profile" id="consent-form" method="post" action="{{ consent_url }}" novalidate>
+    {% csrf_token %}
+
+    <div class="profile__aside">
+      {% include "faces/_identity_card.html" %}
+    </div>
+
+    <div class="profile__content">
+      <section class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">Consent and privacy</h2>
+          {% include "components/status_chip.html" with chip_key="blue" chip_label="Required before capture" %}
+        </div>
+
+        <div class="panel__body">
+          <p class="notice">
+            The student must understand that facial verification is optional.
+            Manual attendance remains available even after consent is recorded.
+          </p>
+
+          <dl class="terms">
+            {% for label, value in consent_terms %}
+              <div class="terms__row">
+                <dt class="terms__label">{{ label }}</dt>
+                <dd class="terms__value">{{ value }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
+
+          <div class="field field--check{% if form.explained_confirmed.errors %} field--invalid{% endif %}">
+            <div class="field__check-row">
+              {{ form.explained_confirmed }}
+              <label class="field__check-label" for="{{ form.explained_confirmed.id_for_label }}">
+                {{ form.explained_confirmed.label }}
+              </label>
+            </div>
+            {% if form.explained_confirmed.errors %}
+              <ul class="field__errors">
+                {% for error in form.explained_confirmed.errors %}
+                  <li class="field__error">{{ error }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+
+          <div class="form-footer">
+            <a class="btn btn--secondary" href="{{ cancel_url }}">Cancel</a>
+            <button type="submit" name="action" value="capture" class="btn btn--primary">
+              Continue to camera
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {% if state.is_recorded %}
+        <section class="panel">
+          <div class="panel__header">
+            <h2 class="panel__title">Stored face data</h2>
+          </div>
+          <div class="panel__body">
+            <p class="terms__value">
+              {{ state.templates }} of {{ sample_target }} encrypted
+              template{{ state.templates|pluralize }} stored for
+              {{ student.full_name }}.
+            </p>
+            <div class="form-footer">
+              <a class="btn btn--danger" href="{{ revoke_url }}">Withdraw consent</a>
+            </div>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

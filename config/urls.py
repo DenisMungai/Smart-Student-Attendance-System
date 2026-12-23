@@ -17,6 +17,10 @@ urlpatterns = [
     path("", include("apps.accounts.urls")),
     path("overview/", core_views.OverviewView.as_view(), name="overview"),
     path("overview/export/", core_views.OverviewExportView.as_view(), name="overview_export"),
+    # Face consent, capture and revocation are addressed by the student
+    # they are about, but belong to the faces app. Listed first: Django
+    # falls through to the students include when nothing here matches.
+    path("students/", include("apps.faces.student_urls")),
     path("students/", include("apps.students.urls")),
     path("lecturers/", include("apps.accounts.lecturer_urls")),
     path("courses/", include("apps.academics.urls")),
@@ -27,7 +31,7 @@ urlpatterns = [
     # in the sidebar; the views live in apps.attendance with the model.
     path("analysis/warnings/", include("apps.attendance.warning_urls")),
     path("reports/", include("apps.reports.urls")),
-    path("face-verification/", core_views.FaceVerificationView.as_view(), name="faces"),
+    path("face-verification/", include("apps.faces.urls")),
     path("settings/", core_views.SettingsView.as_view(), name="settings"),
     path("admin/", admin.site.urls),
 ]

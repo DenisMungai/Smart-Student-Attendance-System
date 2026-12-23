@@ -2,7 +2,13 @@
 
 The expectations below are transcribed independently from design doc
 decision 6 so that the test checks `core.permissions`, rather than restating
-it. Four roles times fifteen screen areas: sixty cells, all asserted.
+it. Four roles times sixteen screen areas: sixty-four cells, all asserted.
+
+Decision 6's single "Face consent, enrollment, desk" row is two cells here.
+AGENTS.md section 11 grants a lecturer "face verification" and nothing
+further, and `faceConsent.png` shows the Registry Administrator recording
+consent, so the desk and the consent screens are separate permissions
+(build-order step 9, decision D1).
 """
 
 from __future__ import annotations
@@ -32,7 +38,8 @@ EXPECTED_ACCESS: dict[str, set[str]] = {
     "warnings.view": {ADMIN, COORD, LECTURER},
     "warnings.issue": {ADMIN, COORD},
     "reports": {ADMIN, COORD, LECTURER},
-    "faces": {ADMIN, LECTURER},
+    "faces.verify": {ADMIN, LECTURER},
+    "faces.enroll": {ADMIN},
     "settings.profile": {ADMIN, COORD, TIMETABLE, LECTURER},
     "settings.policy": {ADMIN},
 }
@@ -51,7 +58,8 @@ EXPECTED_OWN_SCOPED: dict[str, set[str]] = {
     "warnings.view": {LECTURER},
     "warnings.issue": set(),
     "reports": {LECTURER},
-    "faces": {LECTURER},
+    "faces.verify": {LECTURER},
+    "faces.enroll": set(),
     "settings.profile": set(),
     "settings.policy": set(),
 }
@@ -67,7 +75,7 @@ class FakeUser:
 
 def test_matrix_covers_exactly_the_documented_areas():
     assert set(permissions.ALL_AREAS) == set(EXPECTED_ACCESS)
-    assert len(permissions.ALL_AREAS) == 15
+    assert len(permissions.ALL_AREAS) == 16
 
 
 @pytest.mark.parametrize("area", sorted(EXPECTED_ACCESS))
@@ -104,3 +112,7 @@ def test_allowed_roles_sentence_reads_as_prose():
     assert permissions.allowed_roles_sentence("reports") == (
         "Registry Administrator, Faculty Coordinator or Lecturer"
     )
+    assert permissions.allowed_roles_sentence("faces.verify") == (
+        "Registry Administrator or Lecturer"
+    )
+    assert permissions.allowed_roles_sentence("faces.enroll") == "Registry Administrator"

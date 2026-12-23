@@ -1,0 +1,83 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Face verification desk -- UI_Design/facial.png, UI spec 6.11.
+
+Two panels: "Verification camera" left, "Verification result" right.
+
+The session selector is the sanctioned addition AGENTS.md 9.8 lists:
+`AttendanceRecord` is unique per (session, student) and cannot exist without
+one, and concurrent live sessions are normal, so the desk never infers "the
+live session" (AGENTS.md 12.9). With nothing chosen the scan control is
+unavailable and the panel says why, in words.
+
+With JavaScript off the page still renders, still states its three controls,
+and still offers `Open manual register` -- which is the whole fallback
+argument in design doc section 10 made visible.
+{% endcomment %}
+
+{% block page_header %}
+  {% include "components/page_header.html" with action_label="Open manual register" action_url=register_url %}
+{% endblock %}
+
+{% block content %}
+  <div class="desk" data-desk
+       data-scan-url="{{ scan_url }}"
+       data-engine-available="{{ engine_available|yesno:'1,0' }}">
+    <section class="panel">
+      <div class="panel__header">
+        <h2 class="panel__title">Verification camera</h2>
+        <span data-camera-chip>
+          {% include "components/status_chip.html" with chip_key="blue" chip_label="Standby" %}
+        </span>
+      </div>
+
+      <form class="panel__body" data-scan-form method="post" action="{{ scan_url }}"
+            enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="field">
+          <label class="field__label" for="{{ form.session.id_for_label }}">
+            {{ form.session.label }}<span class="field__required" aria-hidden="true">*</span>
+          </label>
+          {{ form.session }}
+          {% if has_sessions %}
+            <p class="field__help">
+              A scan marks attendance against this session. Attendance cannot be
+              recorded without one.
+            </p>
+          {% else %}
+            <p class="field__help">
+              No class session is scheduled for today that you may take a register
+              for, so no scan can be recorded. Use the manual register instead.
+            </p>
+          {% endif %}
+        </div>
+
+        {% include "faces/_camera_panel.html" with camera_status="Camera standby. Choose a session, then start the camera to scan." camera_hint="Ask the student to look at the camera. Face matching is only used for verification and does not replace manual attendance." %}
+
+        <div class="form-footer">
+          <button type="button" class="btn btn--secondary" data-camera-start
+                  {% if not has_sessions %}disabled{% endif %}>Start camera</button>
+          <button type="button" class="btn btn--primary" data-camera-scan
+                  disabled>Scan face</button>
+        </div>
+
+        <noscript>
+          <p class="notice">
+            Scanning needs a camera and JavaScript. Mark this student with
+            <a href="{{ register_url }}">the manual register</a>, which records
+            exactly the same attendance.
+          </p>
+        </noscript>
+      </form>
+    </section>
+
+    <div data-result-slot>
+      {% include "faces/_result_panel.html" %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% load static %}
+  <script src="{% static 'js/faces.js' %}" defer></script>
+{% endblock %}

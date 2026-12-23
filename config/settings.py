@@ -22,8 +22,9 @@ SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
-# Consumed from build-order step 9 onward; declared here so the variable has a
-# single documented home and .env.example stays the complete reference.
+# Encrypts every `FaceTemplate.payload` at rest (AGENTS.md section 12.3).
+# `core.services.face_templates` raises at first use when it is missing or
+# malformed; there is no plaintext fallback.
 FACE_ENCRYPTION_KEY = env("FACE_ENCRYPTION_KEY")
 
 INSTALLED_APPS = [
@@ -37,6 +38,7 @@ INSTALLED_APPS = [
     "apps.academics",
     "apps.students",
     "apps.attendance",
+    "apps.faces",
     "apps.policy",
     "apps.reports",
     # Installed for its template tag libraries (core/templatetags/), which the

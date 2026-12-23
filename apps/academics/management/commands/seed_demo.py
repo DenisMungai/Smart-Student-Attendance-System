@@ -47,6 +47,7 @@ from apps.academics.models import (
     Semester,
 )
 from apps.attendance.models import AttendanceRecord, AttendanceWarning, RegisterSaveAudit
+from apps.faces.models import FaceConsent
 from apps.policy.models import SystemPolicy
 from apps.reports.models import GeneratedReport
 from apps.students.models import Student
@@ -93,6 +94,12 @@ WEEKS_STILL_TO_TEACH = 6
 #: warnings screen shows issued stages, few enough that it also shows the
 #: amber Monitor rows nobody has acted on yet.
 SEEDED_WARNINGS = 4
+
+#: The student whose face consent is seeded as recorded, so the profile
+#: tab's green chip is reachable on a fresh database. Joyce Muthoni is the
+#: student `faceConsent.png` itself shows. No template is seeded with it --
+#: see `_seed_face_consent`.
+CONSENTED_STUDENT_ID = "STU-2023-0148"
 
 #: The two rows UI_Design/reports.png shows in the Recent panel: one
 #: university-wide monthly PDF, one single-course XLSX.
@@ -231,6 +238,7 @@ class Command(BaseCommand):
         self._seed_attendance(tally)
         self._seed_warnings(tally)
         self._seed_reports(tally)
+        self._seed_face_consent(tally)
 
         set_current_semester(semester)
 
@@ -458,6 +466,40 @@ class Command(BaseCommand):
             RegisterSaveAudit.objects.bulk_create(audits)
             for _ in audits:
                 tally.record("register saves", True)
+
+    def _seed_face_consent(self, tally: SeedTally) -> None:
+        """One consented student and one without, so both chips are reachable.
+
+        **No face data is seeded, and none can be.** A `FaceTemplate` is a
+        derived patch of a real person's face; there is no honest way to
+        invent one, and committing a portrait to produce one would be the
+        exact thing AGENTS.md section 12.3 forbids. What is seeded is the
+        consent row alone, so the profile tab shows a recorded consent
+        awaiting enrolment beside a student with nothing recorded at all.
+        Capturing samples needs a camera and a real person, which is what
+        the manual test steps are for.
+        """
+        actor = get_user_model().objects.filter(role="ADMIN").order_by("staff_id").first()
+        if actor is None:
+            return
+
+        consented = Student.objects.filter(student_id=CONSENTED_STUDENT_ID).first()
+        if consented is None:
+            consented = (
+                Student.objects.filter(status=Student.Status.ACTIVE).order_by("student_id").first()
+            )
+        if consented is None:
+            return
+
+        _, created = FaceConsent.objects.get_or_create(
+            student=consented,
+            defaults={
+                "explained_confirmed": True,
+                "granted_at": timezone.now(),
+                "granted_by": actor,
+            },
+        )
+        tally.record("face consents", created)
 
     def _seed_warnings(self, tally: SeedTally) -> None:
         """A few open warnings, so the warnings screen is not empty (step 7).

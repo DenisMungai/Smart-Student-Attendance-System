@@ -1,0 +1,71 @@
+{% comment %}
+The "Verification result" panel on UI_Design/facial.png.
+
+Rendered on its own by `face_scan`, which is what the camera script swaps
+into the desk, so this file is both the first paint and every later one.
+
+An `aria-live="polite"` region, so a result is announced rather than only
+drawn (UI spec 9). Nothing here is colour alone: the chip, the circle and
+the status line all carry words, and a failure names the manual step rather
+than reporting a generic error (AGENTS.md 12.5).
+
+Context: result (core.services.faces.VerificationResult or None),
+         result_error, assurances
+{% endcomment %}
+<section class="panel" id="verification-result" aria-live="polite">
+  <div class="panel__header">
+    <h2 class="panel__title">Verification result</h2>
+    {% if result.matched %}
+      {% include "components/status_chip.html" with chip_key="good" chip_label="Student verified" %}
+    {% elif result or result_error %}
+      {% include "components/status_chip.html" with chip_key="warning" chip_label="Not verified" %}
+    {% else %}
+      {% include "components/status_chip.html" with chip_key="monitor" chip_label="Awaiting scan" %}
+    {% endif %}
+  </div>
+
+  <div class="panel__body">
+    <div class="verdict">
+      {% if result.matched %}
+        <span class="verdict__mark verdict__mark--matched" aria-hidden="true">{{ result.student.initials }}</span>
+        <p class="verdict__title">{{ result.student.full_name }}</p>
+        <p class="verdict__meta">
+          {{ result.student.student_id }} &middot; matched at
+          {{ result.log.attempted_at|time:"H:i" }}
+        </p>
+      {% else %}
+        <span class="verdict__mark" aria-hidden="true">?</span>
+        <p class="verdict__title">No student verified</p>
+        <p class="verdict__meta">
+          {% if result %}
+            Last scan: {{ result.log.attempted_at|time:"H:i" }} &middot;
+            {{ result.log.get_outcome_display }}
+          {% else %}
+            Last scan: none
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
+
+    {% if result_error %}
+      <p class="notice">{{ result_error }}</p>
+    {% elif result %}
+      <p class="notice">{{ result.message }}</p>
+    {% endif %}
+
+    {% if result.matched and register_url %}
+      <div class="form-footer">
+        <a class="btn btn--secondary" href="{{ register_url }}">Open the register</a>
+      </div>
+    {% endif %}
+
+    <dl class="terms">
+      {% for label, value in assurances %}
+        <div class="terms__row">
+          <dt class="terms__label">{{ label }}</dt>
+          <dd class="terms__value">{{ value }}</dd>
+        </div>
+      {% endfor %}
+    </dl>
+  </div>
+</section>

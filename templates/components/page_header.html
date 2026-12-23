@@ -3,7 +3,12 @@ Page header (UI spec 3.3 / AGENTS.md section 9.3). Renders the page's single
 h1. Every internal screen includes this file; none writes its own title block.
 
 Context: page_eyebrow, page_title, page_supporting
-Optional: action_label + action_url (right-aligned primary action)
+Optional: action_label + action_url   (right-aligned primary action, a link)
+Optional: action_label + action_form  (the same action as a submit button for
+          the named form, for a screen whose header action saves the page's
+          one form -- `faceConsent.png`'s "Save consent". The form lives in
+          the content block, outside this header, so the button reaches it by
+          the HTML `form` attribute rather than by nesting.)
 {% endcomment %}
 <div class="page-header">
   <div>
@@ -11,7 +16,14 @@ Optional: action_label + action_url (right-aligned primary action)
     <h1 class="page-header__title">{{ page_title }}</h1>
     {% if page_supporting %}<p class="page-header__supporting">{{ page_supporting }}</p>{% endif %}
   </div>
-  {% if action_label and action_url %}
+  {% if action_label and action_form %}
+    <div class="page-header__action">
+      <button type="submit" class="btn btn--primary"
+              form="{{ action_form }}"
+              name="{{ action_name|default:'action' }}"
+              value="{{ action_value|default:'save' }}">{{ action_label }}</button>
+    </div>
+  {% elif action_label and action_url %}
     <div class="page-header__action">
       <a class="btn btn--primary" href="{{ action_url }}">{{ action_label }}</a>
     </div>
