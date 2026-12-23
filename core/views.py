@@ -1,16 +1,18 @@
-"""The overview dashboard, the analysis screen, and what is still a placeholder.
+"""The overview dashboard and the analysis screen.
 
 Build-order step 1 gave every sidebar link a real page so none of them 404ed
 before its screen existed. Steps 3 to 6 replaced students, lecturers, courses
-and the attendance register with their own apps' views; step 7 replaces the
+and the attendance register with their own apps' views; step 7 replaced the
 last two Insights placeholders here — `OverviewView`
 (`UI_Design/dashboard.png`) and `AnalysisView` (`UI_Design/analytics.png`).
 
-Settings is the last `PlaceholderView`, which is why that class stays; step 8
-moved Reports out to `apps.reports` and step 9 moved face verification out to
-`apps.faces`, each to live beside the models its screens write.
+Step 8 moved Reports out to `apps.reports`, step 9 moved face verification out
+to `apps.faces`, and step 10 moved Settings out to `apps.accounts`, each to
+live beside the models its screens write. Nothing is pending now, so
+`PlaceholderView` and `templates/placeholder.html` are gone rather than left
+behind as a scaffold nothing uses.
 
-Both real views are thin by rule (AGENTS.md section 6): they read the request,
+Both views are thin by rule (AGENTS.md section 6): they read the request,
 call `core.services.analysis`, and render. Nothing here computes a
 percentage, and nothing re-checks a role by hand — `RoleRequiredMixin` reads
 the matrix and the service's querysets narrow what an own-scoped lecturer
@@ -34,42 +36,6 @@ from core.services.academic_calendar import current_semester
 from core.templatetags.format_tags import academic_date
 
 logger = logging.getLogger(__name__)
-
-
-class PlaceholderView(RoleRequiredMixin, TemplateView):
-    """A shell page whose body explains which build-order step fills it."""
-
-    template_name = "placeholder.html"
-
-    nav_key: str = ""
-    breadcrumb: str = ""
-    eyebrow: str = ""
-    title: str = ""
-    supporting: str = ""
-    build_step: str = ""
-
-    def get_eyebrow(self) -> str:
-        return self.eyebrow
-
-    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        context = super().get_context_data(**kwargs)
-        context.update(
-            {
-                "nav_key": self.nav_key,
-                "breadcrumb_section": self.breadcrumb,
-                "page_eyebrow": self.get_eyebrow(),
-                "page_title": self.title,
-                "page_supporting": self.supporting,
-                "build_step": self.build_step,
-                "empty_title": f"{self.title} is not built yet",
-                "empty_body": (
-                    f"The shell, the page header and this panel are real. "
-                    f"{self.title} itself is delivered by build-order {self.build_step}. "
-                    f"Until then this route exists so no sidebar link leads nowhere."
-                ),
-            }
-        )
-        return context
 
 
 class ScreenView(RoleRequiredMixin, TemplateView):
@@ -204,13 +170,3 @@ class AnalysisExportView(AnalysisView):
         )
         logger.info("Attendance analysis exported by user=%s", request.user.pk)
         return response
-
-
-class SettingsView(PlaceholderView):
-    required_area = "settings.profile"
-    nav_key = "settings"
-    breadcrumb = "Settings"
-    eyebrow = "SYSTEM CONFIGURATION"
-    title = "Settings"
-    supporting = "Your profile, and the attendance policy that governs every calculation."
-    build_step = "step 10"

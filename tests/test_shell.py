@@ -164,13 +164,14 @@ def test_timetable_officer_is_barred_from_reports_but_reaches_courses(client, st
 
 
 @pytest.mark.django_db
-def test_placeholder_pages_name_the_build_order_step(client, admin_staff):
-    """Faces stopped being a placeholder at step 9; settings is the last one."""
+def test_no_sidebar_destination_is_a_placeholder_any_more(client, admin_staff):
+    """Settings was the last one; step 10 deleted the class and the template."""
     client.force_login(admin_staff)
-    content = client.get(reverse("settings")).content.decode()
 
-    assert "Settings" in content
-    assert "step 10" in content
+    for url_name in ALL_NAV_URLS:
+        content = client.get(reverse(url_name)).content.decode()
+        assert "is not built yet" not in content, url_name
+        assert "build-order" not in content.lower(), url_name
 
 
 @pytest.mark.django_db

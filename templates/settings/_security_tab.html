@@ -1,0 +1,30 @@
+{% comment %}
+Settings -> Security. Three stacked password fields at the form grid's single
+column width, then the screenshot's cream notice and the development note
+beside it.
+
+Changing your own password requires the current one, so a borrowed unlocked
+session cannot lock the owner out of their account. The strength rules are
+the project's `AUTH_PASSWORD_VALIDATORS`; this screen states none of its own.
+{% endcomment %}
+<h2 class="visually-hidden">Security</h2>
+
+<form class="settings-security" id="settings-security-form" method="post"
+      action="{{ security_url }}" novalidate>
+  {% csrf_token %}
+
+  {% if password_form.non_field_errors %}
+    <div class="alert alert--error" role="alert">
+      {% for error in password_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <h3 class="settings-label">Change your password</h3>
+  {% include "components/form_field.html" with field=password_form.old_password %}
+  {% include "components/form_field.html" with field=password_form.new_password1 %}
+  {% include "components/form_field.html" with field=password_form.new_password2 %}
+
+  <h3 class="settings-label">Security note</h3>
+  <p class="notice">{{ security_notice }}</p>
+  <p class="settings-note">{{ security_development_note }}</p>
+</form>

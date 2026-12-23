@@ -292,7 +292,15 @@ they require a delivery channel that is an explicit non-goal:
 | Reports | Create custom report |
 | Attendance warnings | Contact |
 | Top bar (all screens) | Notification bell |
-| Settings → Notifications | Delivery-dependent preferences |
+| Settings | The whole Notifications tab |
+
+The Notifications **tab** goes, not only its controls. Its only content was
+delivery-dependent preferences, which need a delivery channel that is an
+explicit non-goal; with that gone the tab has nothing honest to hold, and a
+tab whose body explains why it is empty is worse than one that is not there.
+The Profile tab's "Notification preferences" row is a different thing and
+stays exactly where the screenshot puts it, reading the live at-risk
+threshold rather than the screenshot's literal 75 (section 10.4).
 
 Report **format choice** (PDF / XLSX / CSV) is the opposite case — the model
 supports it, so each report card gets a real format selector rather than a
@@ -306,6 +314,13 @@ fixed "Generate PDF".
 | Session selector on the face verification desk | `AttendanceRecord` is unique per (session, student) and cannot exist without one. |
 | "Manage enrolment" panel on course detail | Rosters and enrolled counts have no other origin. Uses existing panel + data-table components. |
 | Status-chip button and editable arrival on the register | The screenshot shows the columns but no control that produces their values. |
+
+**Screenshots corrected where they contradict themselves:**
+
+| Screenshot | What it shows | What is built, and why |
+|---|---|---|
+| `settings.png` | Overview highlighted in the sidebar while the breadcrumb reads `Registry / Settings` | Settings highlighted. Every other screenshot highlights the row you are on; matching this one would break the shell's own rule. |
+| `settings.png` | "Your account uses university single sign-on." | The wording is kept, with a short development note beside it saying the registry sets passwords directly and the Security tab changes your own — the precedent design doc decision 16 set for the lecturer invitation copy. |
 
 **Seeded magnitudes differ** — see section 8. Layout, tokens, components and
 spacing must still match exactly.

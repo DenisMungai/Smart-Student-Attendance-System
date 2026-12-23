@@ -32,7 +32,7 @@ urlpatterns = [
     path("analysis/warnings/", include("apps.attendance.warning_urls")),
     path("reports/", include("apps.reports.urls")),
     path("face-verification/", include("apps.faces.urls")),
-    path("settings/", core_views.SettingsView.as_view(), name="settings"),
+    path("settings/", include("apps.accounts.settings_urls")),
     path("admin/", admin.site.urls),
 ]
 

@@ -330,7 +330,8 @@ def test_the_placeholder_views_are_gone():
 
     assert core_views.OverviewView.template_name == "overview.html"
     assert core_views.AnalysisView.template_name == "analysis/analysis.html"
-    assert not issubclass(core_views.OverviewView, core_views.PlaceholderView)
+    # Step 10 deleted the class itself: nothing is pending any more.
+    assert not hasattr(core_views, "PlaceholderView")
 
 
 # --- Filters and states -----------------------------------------------------

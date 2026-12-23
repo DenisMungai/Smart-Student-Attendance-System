@@ -1,0 +1,54 @@
+{% comment %}
+Settings -> Profile. The navy summary card beside a 2x2 field grid, then the
+notification preference row and the security note.
+
+The helper line under "Attendance warnings" reads the live at-risk threshold
+rather than printing the screenshot's literal 75: that number is exactly what
+`SystemPolicy.at_risk_threshold` holds, and a bare 75 in attendance copy is a
+defect (AGENTS.md section 10.4).
+{% endcomment %}
+<h2 class="visually-hidden">Profile</h2>
+
+<form class="profile" id="settings-profile-form" method="post" action="{{ profile_url }}" novalidate>
+  {% csrf_token %}
+
+  <div class="profile__aside">
+    <section class="summary-card">
+      <span class="summary-card__avatar" aria-hidden="true">{{ user.initials }}</span>
+      <h3 class="summary-card__name">{{ user.full_name }}</h3>
+      <p class="summary-card__id">{{ user.role_label }}</p>
+      <p class="summary-card__placement">Staff ID &middot; {{ user.staff_id }}</p>
+      {% include "components/status_chip.html" with chip_key=account_chip_key chip_label=account_chip_label %}
+    </section>
+  </div>
+
+  <div class="profile__content">
+    {% if profile_form.non_field_errors %}
+      <div class="alert alert--error" role="alert">
+        {% for error in profile_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="form-grid">
+      {% include "components/form_field.html" with field=profile_form.full_name %}
+      {% include "components/form_field.html" with field=profile_form.email %}
+      {% include "components/form_field.html" with field=profile_form.phone %}
+      {% include "components/form_field.html" with field=profile_form.role %}
+    </div>
+
+    <h3 class="settings-label">Notification preferences</h3>
+    <div class="preference-row">
+      <div class="preference-row__text">
+        <p class="preference-row__title">Attendance warnings</p>
+        <p class="preference-row__help">
+          Receive alerts when students fall below the {{ at_risk_threshold }}% threshold.
+        </p>
+      </div>
+      <p class="preference-row__state">Enabled</p>
+    </div>
+
+    <h3 class="settings-label">Security note</h3>
+    <p class="notice">{{ security_notice }}</p>
+    <p class="settings-note">{{ security_development_note }}</p>
+  </div>
+</form>

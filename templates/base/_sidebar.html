@@ -14,7 +14,11 @@ links are never hidden; a barred screen answers with an explained 403.
 
   <div class="sidebar__nav">
     {% for group in nav_groups %}
-      <h2 class="sidebar__group-label" id="nav-group-{{ forloop.counter }}">{{ group.label }}</h2>
+      {# A paragraph, not a heading: the sidebar precedes the page's h1 on
+         every screen, and three h2s ahead of it would put the document's
+         headings out of order (UI spec 9). The group is still named --
+         `aria-labelledby` below points at this element. #}
+      <p class="sidebar__group-label" id="nav-group-{{ forloop.counter }}">{{ group.label }}</p>
       <ul class="sidebar__list" aria-labelledby="nav-group-{{ forloop.counter }}">
         {% for item in group.items %}
           <li>
