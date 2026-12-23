@@ -18,7 +18,10 @@ from typing import Any, ClassVar
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.password_validation import (
+    password_validators_help_text_html,
+    validate_password,
+)
 from django.urls import reverse
 
 from apps.academics.models import Course, Department
@@ -316,6 +319,129 @@ class LecturerForm(StaffAccountForm):
 
     class Meta(StaffAccountForm.Meta):
         pass
+
+
+class StaffSignUpForm(forms.ModelForm):
+    """A new user registers themselves from the login screen (design doc 12.3).
+
+    Deliberately *not* a `StaffAccountForm` subclass. The two forms agree on
+    almost nothing that matters: this one sets a password the person chose
+    rather than an unusable one, offers no role and no course control, and is
+    posted by an anonymous stranger rather than an administrator. Sharing a
+    base would tie the admin screen's 50 guarding tests to a public route.
+
+    Three rules are enforced here rather than in the view:
+
+    * **The role is never read from the request.** `save()` writes
+      `Role.LECTURER` whatever was posted. A public form that could mint a
+      Registry Administrator would hand anyone who finds the URL the system
+      policy, every student record and the face-biometric data. An
+      administrator promotes from Settings -> Staff afterwards.
+    * **No courses.** `Course.lecturer` is a registry and timetable decision;
+      nobody awards themselves a course. A self-registered lecturer therefore
+      sees nothing until the registry assigns one -- the queryset scoping in
+      `core/permissions.py` does the rest, untouched.
+    * **`must_change_password` stays False.** The flag means "an
+      administrator issued this password". Here the person chose their own,
+      so the directory's amber "Pending reset" chip would be a lie.
+    """
+
+    password = forms.CharField(
+        label="Password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        strip=False,
+    )
+    confirm_password = forms.CharField(
+        label="Confirm password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        strip=False,
+    )
+
+    class Meta:
+        model = StaffUser
+        fields = ["full_name", "staff_id", "email", "phone", "department"]
+        labels: ClassVar[dict[str, str]] = {
+            "full_name": "Full name",
+            "staff_id": "Staff ID",
+            "email": "University email",
+            "phone": "Telephone number",
+            "department": "Department",
+        }
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+
+        self.fields["department"].queryset = Department.objects.all()
+        self.fields["department"].empty_label = "Select a department"
+        # Every field is required of a lecturer, which is the only role this
+        # form creates -- including the two the model allows blank.
+        self.fields["phone"].required = True
+        self.fields["department"].required = True
+        self.fields["email"].help_text = "You will sign in with this address."
+        # The configured validators state their own rules; this form never
+        # repeats them, so changing AUTH_PASSWORD_VALIDATORS changes the help.
+        self.fields["password"].help_text = password_validators_help_text_html()
+
+        _style_lecturer_form(self, STAFF_PLACEHOLDERS)
+
+    def clean_full_name(self) -> str:
+        return " ".join(self.cleaned_data["full_name"].split())
+
+    def clean_staff_id(self) -> str:
+        return self.cleaned_data["staff_id"].strip()
+
+    def clean_email(self) -> str:
+        """Lower-cased; uniqueness is the model's constraint, not ours."""
+        return self.cleaned_data["email"].strip().lower()
+
+    def clean_password(self) -> str:
+        """Hold the password to the project's validators, not to a rule here."""
+        password = self.cleaned_data["password"]
+        validate_password(password, self.instance)
+        return password
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = super().clean()
+        password, confirm = cleaned.get("password"), cleaned.get("confirm_password")
+        if password and confirm and password != confirm:
+            self.add_error("confirm_password", "The two passwords do not match.")
+        return cleaned
+
+    def save(self, commit: bool = True) -> StaffUser:
+        """Create an active lecturer who can sign in at once."""
+        user = super().save(commit=False)
+        # Set here, never taken from `cleaned_data`: a posted role has no
+        # effect whatever the request contains.
+        user.role = StaffUser.Role.LECTURER
+        user.is_active = True
+        user.set_password(self.cleaned_data["password"])
+        user.must_change_password = False
+
+        if not commit:
+            return user
+
+        user.save()
+        log_self_registration(user)
+        return user
+
+
+def log_self_registration(user: StaffUser) -> None:
+    """Record that an account registered itself, never the password.
+
+    The sibling of `log_invitation`, for the route that issues no invitation.
+    The line says the account is already usable, because that is the part an
+    administrator reading the console needs to know.
+    """
+    logger.info(
+        "SELF-REGISTERED: %s (%s) <%s> created a %s account from %s and is "
+        "signed in now. The password itself is not logged. No courses are "
+        "assigned until the registry assigns them.",
+        user.full_name,
+        user.staff_id,
+        user.email,
+        user.get_role_display(),
+        reverse("signup"),
+    )
 
 
 class LecturerPasswordResetForm(forms.Form):

@@ -769,6 +769,9 @@ summary:focus-visible,
   justify-content: center;
   padding: var(--space-8);
   background: var(--canvas-100);
+  /* The sign-up panel is seven fields tall. On a short viewport it must be
+     able to scroll rather than be clipped by the centring. */
+  overflow-y: auto;
 }
 
 .login__panel {
@@ -828,6 +831,20 @@ summary:focus-visible,
 
 .login__submit {
   margin-top: var(--space-5);
+}
+
+/* The route across to the other authentication screen: login <-> sign-up. */
+.login__alt {
+  margin-top: var(--space-4);
+  text-align: center;
+  font-size: var(--text-12);
+  color: var(--muted-600);
+}
+
+.login__alt-link {
+  font-weight: var(--weight-label);
+  color: var(--oxblood-600);
+  text-decoration: none;
 }
 
 .login__note {

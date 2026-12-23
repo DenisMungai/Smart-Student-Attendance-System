@@ -43,9 +43,10 @@ screen that must be fastest and least ambiguous.
 
 ## 3. Non-goals
 
-- Student-facing login or self-service. The UI spec is explicit that users are
-  registry staff; the brief's "student registration" means staff creating
-  student records.
+- Student-facing login. The UI spec is explicit that users are registry staff;
+  the brief's "student registration" means staff creating student records.
+  Students remain records, not users. (Staff self-service *is* now in scope:
+  §12.3 opened a public sign-up route at the user's request.)
 - Timetable generation, grading, fees, LMS integration, SMS/email delivery.
 - Mobile apps. The design target is a 1440–1496 px desktop workspace.
 - Production hosting concerns: Postgres, Docker, CI, horizontal scaling.
@@ -748,6 +749,55 @@ the stack forbids it (AGENTS.md section 7). The control is therefore always
 rendered, says "Lecturers only -- a course chosen for any other role is
 ignored", and `clean()` discards it. The *effect* the criterion asked for
 holds; the control is visible rather than absent.
+
+---
+
+## 12.3 Public sign-up (added after §12.2, at the user's request)
+
+**This reverses §12.2's central choice.** There, the user was offered a public
+sign-up page and chose admin-only. On 2026-12-23 they asked for a "create an
+account option for new users" on the login screen, were shown §12.2's record,
+the §3 non-goal and the consequence — anyone who reaches the URL enters a
+system holding student personal data and face biometrics — and chose
+**immediate access**: no approval step, no inactive account, no email.
+
+`/sign-up/` is therefore a public route, and the login page links to it.
+§12.2's "Nothing below opens a public route" is superseded for this surface
+only; everything §12.2 built stays exactly as it is.
+
+- **D1 — the role is forced to `LECTURER`, server-side.** The form renders no
+  role control and `StaffSignUpForm.save()` writes `Role.LECTURER` whatever
+  the request contains. "Immediate access" was the decision; "any role for
+  anyone" was not, and a public form that could mint a Registry Administrator
+  would hand a stranger the system policy, every student record and the face
+  templates. An administrator promotes from Settings → Staff.
+- **D2 — no assigned courses.** `Course.lecturer` is a registry and timetable
+  decision. A self-registered lecturer holds none, so the decision-6 "own"
+  scoping shows them nothing until the registry assigns one. That is the
+  property that makes an open route survivable, not an oversight.
+- **D3 — `must_change_password` stays `False`.** The flag means "an
+  administrator issued this password" (decision 16). Here the person chose
+  their own, so the directory's amber "Pending reset" chip would be a lie.
+  The account's chip reads **Active**.
+- **D4 — a separate form, not a `StaffAccountForm` subclass.** The two agree
+  on almost nothing: password handling, the role, the course control, the
+  invitation log, and who may post. Sharing a base would tie the admin
+  screen's 50 guarding tests to a public route. `StaffAccountForm` and
+  `LecturerForm` are untouched.
+- **D5 — decision 6 is unchanged and `core/permissions.py` is not edited.**
+  A self-registered account lands on the existing Lecturer row of the matrix.
+  Every other view keeps its `RoleRequiredMixin`.
+- **D6 — no model change, no migration.** Every field already existed.
+- **D7 — no email-domain restriction and no rate limiting.** Both are real
+  exposures of an open route and both are features nobody asked for
+  (AGENTS.md §18). Recorded here as an accepted choice rather than left as an
+  oversight; either is a small addition when wanted.
+
+**Known consequence, stated plainly.** With this route open, the registry no
+longer controls who holds an account — only what a new account can reach.
+D1 and D2 bound the blast radius to "a lecturer with no courses"; they do not
+remove it. Closing the route later is deleting one URL, one view, one form,
+one template and the login link.
 
 ## 13. Acceptance
 

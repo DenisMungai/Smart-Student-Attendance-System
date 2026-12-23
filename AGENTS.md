@@ -314,6 +314,7 @@ fixed "Generate PDF".
 | Session selector on the face verification desk | `AttendanceRecord` is unique per (session, student) and cannot exist without one. |
 | "Manage enrolment" panel on course detail | Rosters and enrolled counts have no other origin. Uses existing panel + data-table components. |
 | Status-chip button and editable arrival on the register | The screenshot shows the columns but no control that produces their values. |
+| Public sign-up screen (20th) and its link on the login page | `login.png` offers sign-in only. The user asked for public self-registration with immediate access, reversing design doc §12.2; design doc §12.3 records the decision. Reuses the login screen's composition; the form creates a Lecturer and never any other role. |
 
 **Screenshots corrected where they contradict themselves:**
 
