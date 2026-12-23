@@ -13,4 +13,15 @@ urlpatterns = [
     path("profile/", settings_views.ProfileSaveView.as_view(), name="settings_profile"),
     path("security/", settings_views.SecuritySaveView.as_view(), name="settings_security"),
     path("system/", settings_views.SystemSaveView.as_view(), name="settings_system"),
+    path("staff/", settings_views.StaffCreateView.as_view(), name="settings_staff"),
+    path(
+        "staff/<str:staff_id>/password/",
+        settings_views.StaffPasswordView.as_view(),
+        name="settings_staff_password",
+    ),
+    path(
+        "staff/<str:staff_id>/deactivate/",
+        settings_views.StaffDeactivateView.as_view(),
+        name="settings_staff_deactivate",
+    ),
 ]

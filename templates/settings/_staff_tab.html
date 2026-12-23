@@ -1,0 +1,148 @@
+{% comment %}
+Settings -> Staff. The fourth tab, Administrator only.
+
+The screenshots have no screen for creating a faculty coordinator, a
+timetable officer or a second administrator -- `lecturerRegister.png` is a
+lecturer screen, and the Lecturers directory lists lecturers alone. This tab
+is where the other three roles are created and managed, built entirely from
+components that already existed: the table toolbar, the data table, the
+person cell, the status chip and the same form grid the lecturer form uses.
+
+The tab is hidden from every other role *and* every route behind it requires
+the `lecturers.manage` cell, because hiding a tab is presentation, never
+protection (AGENTS.md section 11).
+{% endcomment %}
+<h2 class="visually-hidden">Staff accounts</h2>
+
+<form class="toolbar__form" method="get" action="{{ request.path }}">
+  <input type="hidden" name="tab" value="staff">
+  <div class="toolbar__search">
+    <label class="visually-hidden" for="staff-q">Search staff by name, staff ID or email</label>
+    <input class="toolbar__input" type="search" id="staff-q" name="q"
+           value="{{ staff_search }}" placeholder="Search name, staff ID or email">
+  </div>
+  <div>
+    <label class="visually-hidden" for="staff-role">Filter by role</label>
+    <select class="toolbar__select" id="staff-role" name="role">
+      <option value="">All roles</option>
+      {% for value, label in role_options %}
+        <option value="{{ value }}"{% if value == staff_role %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn--secondary toolbar__apply">Apply filters</button>
+</form>
+
+{% if staff_rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">
+        Every staff account the registry holds: name, staff ID, role,
+        department and account state, with the actions each one allows.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Staff member</th>
+          <th scope="col">Staff ID</th>
+          <th scope="col">Role</th>
+          <th scope="col">Department</th>
+          <th scope="col">Account</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in staff_rows %}
+          <tr>
+            <th scope="row" class="data-table__person">
+              <span class="person__text">
+                <span class="person__name">{{ member.display_name }}</span>
+                <span class="person__meta">{{ member.email }}</span>
+              </span>
+            </th>
+            <td>{{ member.staff_id }}</td>
+            <td>{{ member.role_label }}</td>
+            <td>{{ member.department.name|default:"&mdash;" }}</td>
+            <td>
+              {% include "components/status_chip.html" with chip_key=member.account_state.key chip_label=member.account_state.label %}
+            </td>
+            <td class="data-table__actions">
+              {% if member.pk == own_pk %}
+                <span class="person__meta">Your account</span>
+              {% else %}
+                <details class="row-menu">
+                  <summary class="row-menu__trigger">
+                    Manage <span aria-hidden="true">&#8964;</span>
+                    <span class="visually-hidden">{{ member.full_name }}</span>
+                  </summary>
+                  <div class="row-menu__panel">
+                    <form method="post" action="{% url 'settings_staff_password' member.staff_id %}"
+                          class="staff-reset">
+                      {% csrf_token %}
+                      <label class="visually-hidden" for="pw1-{{ member.pk }}">
+                        New password for {{ member.full_name }}
+                      </label>
+                      <input class="field__input" type="password" id="pw1-{{ member.pk }}"
+                             name="new_password" autocomplete="new-password"
+                             placeholder="New password" required>
+                      <label class="visually-hidden" for="pw2-{{ member.pk }}">
+                        Confirm the new password for {{ member.full_name }}
+                      </label>
+                      <input class="field__input" type="password" id="pw2-{{ member.pk }}"
+                             name="confirm_password" autocomplete="new-password"
+                             placeholder="Confirm password" required>
+                      <button type="submit" class="btn btn--secondary btn--block">Set password</button>
+                    </form>
+                    {% if member.is_active %}
+                      <form method="post" action="{% url 'settings_staff_deactivate' member.staff_id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="row-menu__item row-menu__item--danger">
+                          Deactivate account
+                        </button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </details>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="table-summary">{{ staff_count }} staff account{{ staff_count|pluralize }}</p>
+{% else %}
+  {% include "components/empty_state.html" with empty_title="No staff match these filters" empty_body="No account matches the search or the role filter. Reset them to see every staff account." empty_action_label="Reset filters" empty_action_url="?tab=staff" %}
+{% endif %}
+
+<h3 class="settings-label">Add a staff member</h3>
+
+<form class="settings-staff-form" id="settings-staff-form" method="post"
+      action="{{ staff_url }}" novalidate>
+  {% csrf_token %}
+
+  {% if staff_form.non_field_errors %}
+    <div class="alert alert--error" role="alert">
+      {% for error in staff_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="form-grid">
+    {% include "components/form_field.html" with field=staff_form.staff_id %}
+    {% include "components/form_field.html" with field=staff_form.full_name %}
+    {% include "components/form_field.html" with field=staff_form.role %}
+    {% include "components/form_field.html" with field=staff_form.department %}
+    {% include "components/form_field.html" with field=staff_form.email %}
+    {% include "components/form_field.html" with field=staff_form.phone %}
+  </div>
+
+  {% include "components/form_field.html" with field=staff_form.assigned_courses %}
+
+  <p class="notice">{{ staff_notice }}</p>
+  <p class="settings-note">
+    In this build no email is sent: the invitation is written to the server
+    console, and an administrator sets the first password from the Manage menu
+    above. The account reads &ldquo;Pending reset&rdquo; until its owner
+    chooses their own in Settings &rarr; Security.
+  </p>
+</form>

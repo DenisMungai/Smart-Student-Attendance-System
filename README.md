@@ -68,9 +68,33 @@ departments and two weeks of sessions. The four students in
 Daniel Kiptoo `STU-2024-0286`, Anne Njeri `STU-2022-0031` and Owen Maina
 `STU-2025-0452`. No photographs are seeded; `media/` is git-ignored.
 
-To create an account by hand instead, `python manage.py createsuperuser`
-prompts for the university email (the login identifier), the full name and the
-staff ID, in that order, then the password.
+### How someone without an account gets one
+
+**There is no sign-up page, and that is deliberate** — a public registration
+route on an attendance system would let anyone create a staff account. Accounts
+are issued by a Registry Administrator:
+
+- **Lecturers** — **Lecturers → Add lecturer** (`lecturerRegister.png`).
+- **Any role**, including a second administrator — **Settings → Staff → Add a
+  staff member**. An administrator may be created without a department; a
+  lecturer may not.
+
+Either way the account is created with an *unusable* password and flagged
+`must_change_password`, so it reads "Pending reset" until its owner chooses
+their own. No email is sent — delivery is an explicit non-goal — so the
+invitation is written to the `runserver` console instead. The administrator
+then sets a first password (from the lecturer profile, or the Staff tab's
+**Manage** menu), tells the person directly, and they change it at
+**Settings → Security**, which clears the flag.
+
+Forgotten passwords work the same way: `/password-help/` explains that an
+administrator resets it. There is no self-service email reset.
+
+**Students never get accounts.** They are records, not users.
+
+To create the very first account on a fresh database,
+`python manage.py createsuperuser` prompts for the university email (the login
+identifier), the full name and the staff ID, in that order, then the password.
 
 ---
 
@@ -151,6 +175,10 @@ every tab has an address a keyboard user can reach.
   session is re-authenticated so a save does not sign you out.
 - **System** — the attendance policy itself. **Administrator only**, enforced
   in the view and not merely by hiding the tab.
+- **Staff** — every staff account, of every role, with search and a role
+  filter. Create an account of any of the four roles, set its first password
+  and deactivate it. **Administrator only**, by the same `lecturers.manage`
+  cell that guards lecturer creation.
 
 `SystemPolicy` is the single home for the at-risk threshold, the late window
 and the three warning stages. **A bare `75` in attendance logic is a defect.**

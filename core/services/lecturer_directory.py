@@ -57,6 +57,36 @@ def visible_lecturers() -> QuerySet[StaffUser]:
     return StaffUser.objects.filter(role=StaffUser.Role.LECTURER).select_related("department")
 
 
+def visible_staff() -> QuerySet[StaffUser]:
+    """Every staff account, whatever its role.
+
+    Beside `visible_lecturers` rather than replacing it: `lecturers.png` lists
+    lecturers and must keep listing only lecturers, while Settings' Staff tab
+    exists precisely because a faculty coordinator created today appears on no
+    other screen in the application.
+
+    No own-scoping. The only cell that reaches this queryset is
+    `lecturers.manage`, which decision 6 gives to the administrator alone.
+    """
+    return StaffUser.objects.select_related("department").order_by("role", "full_name")
+
+
+def filter_staff(
+    queryset: QuerySet[StaffUser], *, search: str = "", role: str = ""
+) -> QuerySet[StaffUser]:
+    """The Staff tab's toolbar: one search box and one role filter."""
+    search = search.strip()
+    if search:
+        queryset = queryset.filter(
+            Q(full_name__icontains=search)
+            | Q(staff_id__icontains=search)
+            | Q(email__icontains=search)
+        )
+    if role in StaffUser.Role.values:
+        queryset = queryset.filter(role=role)
+    return queryset
+
+
 def with_course_counts(queryset: QuerySet[StaffUser]) -> QuerySet[StaffUser]:
     """Add the `Assigned courses` count, in table order.
 
