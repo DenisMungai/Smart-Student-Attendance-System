@@ -8,6 +8,10 @@ db.sqlite3-journal
 # Uploaded media: student photographs and face patches never enter the repo
 media/
 
+# Generated report files: named students and their attendance, stored
+# outside MEDIA_ROOT and served only through the authenticated download view
+private/
+
 # Python
 __pycache__/
 *.py[cod]

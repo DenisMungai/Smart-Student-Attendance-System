@@ -271,4 +271,19 @@
       });
     });
   }
+
+  /* Report preview: Print (UI_Design/reportPreview.png).
+   *
+   * The control is a link to the report's download, which is what a browser
+   * with no JavaScript does with it -- the reader still gets the document.
+   * Here it becomes the print dialog instead, against the `@media print`
+   * rules that drop the sidebar, the top bar and this toolbar.
+   */
+  var printLinks = document.querySelectorAll("[data-print]");
+  Array.prototype.forEach.call(printLinks, function (link) {
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      window.print();
+    });
+  });
 })();

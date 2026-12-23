@@ -1,0 +1,45 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Generated report archive -- the destination of `View archive` on
+UI_Design/reports.png.
+
+No screenshot exists for this screen, so it introduces no new visual
+language: page header, table toolbar, data table and the directories'
+pagination at 25, exactly as the register audit screen does. Everything here
+is an existing component (prompt decision D3).
+{% endcomment %}
+{% load ui_tags %}
+
+{% block page_header %}
+  {% include "components/page_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    {% include "components/table_toolbar.html" %}
+
+    {% if reports %}
+      {% include "components/data_table.html" with table_caption="Every generated report, with its type, scope, who generated it, the date and the format." table_head_template="reports/_archive_head.html" table_body_template="reports/_archive_rows.html" %}
+
+      <p class="table-summary">
+        <span>Showing {{ page_obj|page_range_start }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} report{{ page_obj.paginator.count|pluralize }} &middot; Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_previous or page_obj.has_next %}
+          <span class="table-summary__nav">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}{{ request.GET|query_without_page }}">Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{{ request.GET|query_without_page }}">Next</a>
+            {% endif %}
+          </span>
+        {% endif %}
+      </p>
+
+    {% elif is_filtered %}
+      {% include "components/empty_state.html" with empty_title="No report matches these filters" empty_body="Nothing in the archive matches the search and filters you applied. Reset them to see every generated report again." empty_action_label="Reset filters" empty_action_url=reset_url %}
+
+    {% else %}
+      {% include "components/empty_state.html" with empty_title="No report has been generated yet" empty_body="The archive lists reports as they are generated. Nothing has been generated from this registry's attendance records so far." empty_action_label="Go to the reports centre" empty_action_url=reports_url %}
+    {% endif %}
+  </section>
+{% endblock %}

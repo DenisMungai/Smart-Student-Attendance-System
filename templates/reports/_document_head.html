@@ -1,0 +1,10 @@
+{% comment %}
+Head row of the report document's own table. The column set is the report's,
+not the screen's, so it is read out of the stored payload -- a course report
+and a student record have different columns and the same table style.
+{% endcomment %}
+<tr>
+  {% for column in data.columns %}
+    <th scope="col">{{ column.label }}</th>
+  {% endfor %}
+</tr>

@@ -232,3 +232,33 @@ def policy_row(db):
     from apps.policy.models import SystemPolicy
 
     return SystemPolicy.load()
+
+
+@pytest.fixture(autouse=True)
+def report_storage_root(settings, tmp_path):
+    """Keep generated report files out of the working tree.
+
+    `GeneratedReport.file` is stored under `REPORT_STORAGE_ROOT`, which is a
+    real directory inside the project. Without this, every test that
+    generates a report would leave a PDF naming students on disk, and the
+    suite's output would accumulate across runs. `ReportStorage` reads the
+    setting lazily, so pointing it at pytest's per-test temporary directory
+    is enough -- no test needs to know about it.
+    """
+    settings.REPORT_STORAGE_ROOT = tmp_path / "reports"
+    return settings.REPORT_STORAGE_ROOT
+
+
+@pytest.fixture(autouse=True)
+def fast_password_hashing(settings):
+    """Hash test passwords cheaply, so the suite runs in minutes not hours.
+
+    Django's default PBKDF2 hasher is deliberately slow -- 1,200,000
+    iterations in 5.1 -- and almost every test here creates at least one
+    staff user, so the suite spent the bulk of its runtime stretching
+    passwords that no attacker will ever see. MD5 is unfit for storing a real
+    password and is used here for exactly that reason: it is confined to the
+    test settings, where the cost buys nothing. `config/settings.py` sets no
+    `PASSWORD_HASHERS`, so production keeps Django's secure default.
+    """
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
