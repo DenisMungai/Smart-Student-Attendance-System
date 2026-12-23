@@ -401,3 +401,36 @@ def test_the_face_screens_state_the_consent_language_and_the_alternative(pages):
     assert "Manual attendance remains available" in consent
     # The desk never leaves an operator with only a camera.
     assert "manual" in desk.lower()
+
+
+# --- No template syntax reaches the reader ----------------------------------
+
+
+def test_no_surface_leaks_unrendered_template_syntax(pages):
+    """A stray `{#`, `{%` or `{{` in the output is text nobody meant to ship.
+
+    Django's `{# ... #}` comment is single-line only. A multi-line one is not
+    a comment at all: the template engine renders it, the browser parses any
+    tags inside it, and the page grows a paragraph of build notes. That
+    happened on the sign-in screen and on every page with a sidebar, and
+    nothing in the suite noticed, because every other assertion here looks
+    for markup that *is* present rather than text that should not be.
+    """
+    for name, body in pages.items():
+        for leak in ("{#", "#}", "{%", "%}", "{{", "}}"):
+            assert leak not in body, f"{name}: leaked {leak!r}"
+
+
+def test_no_template_uses_a_multi_line_inline_comment():
+    """The one at the source, so a template is caught before it is rendered."""
+    templates = Path(__file__).resolve().parent.parent / "templates"
+
+    for path in templates.rglob("*.html"):
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            if "{#" in line:
+                assert "#}" in line.split("{#", 1)[1], (
+                    f"{path.name}: `{{#` opens a comment that does not close on "
+                    f"the same line. Django's inline comment is single-line; "
+                    f"use {{% comment %}} ... {{% endcomment %}} instead."
+                )
