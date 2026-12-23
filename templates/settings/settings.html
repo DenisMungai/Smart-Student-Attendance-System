@@ -1,0 +1,51 @@
+{% extends "base/shell.html" %}
+{% comment %}
+Settings -- UI_Design/settings.png, UI spec 6.12.
+
+One white panel holding a tab strip above the open tab's body. Tabs are
+links, not a JavaScript widget: each has its own address, the open one is
+marked `aria-current="page"`, and the screen works with scripting off.
+
+The header's `Save changes` submits the open tab's form through the
+`action_form` variant of the page header; the same button is repeated at the
+bottom of the panel and swapped in below 768 px, where UI spec 7 puts a save
+action within thumb reach. Only one of the two is ever displayed, so neither
+a keyboard nor a screen reader meets the action twice.
+
+Two deliberate departures from the screenshot, both recorded in the prompt:
+the sidebar highlights Settings rather than Overview, and there is no
+Notifications tab (AGENTS.md section 9.8).
+{% endcomment %}
+
+{% block page_header %}
+  <div class="settings-header">
+    {% include "components/page_header.html" with action_label="Save changes" action_form=active_form_id action_name="action" action_value="save" %}
+  </div>
+{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <div class="panel__body">
+      <nav class="tabs" aria-label="Settings sections">
+        {% for key, label, form_id in tabs %}
+          <a class="tabs__tab{% if key == active_tab %} tabs__tab--active{% endif %}"
+             href="?tab={{ key }}"
+             {% if key == active_tab %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+
+      {% if active_tab == "security" %}
+        {% include "settings/_security_tab.html" %}
+      {% elif active_tab == "system" %}
+        {% include "settings/_system_tab.html" %}
+      {% else %}
+        {% include "settings/_profile_tab.html" %}
+      {% endif %}
+
+      <div class="settings__footer">
+        <button type="submit" class="btn btn--primary" form="{{ active_form_id }}"
+                name="action" value="save">Save changes</button>
+      </div>
+    </div>
+  </section>
+{% endblock %}

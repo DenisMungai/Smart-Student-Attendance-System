@@ -213,7 +213,14 @@ summary:focus-visible,
 .field__help {
   margin-top: var(--space-1);
   font-size: var(--text-11);
+  line-height: var(--leading-snug);
   color: var(--muted-600);
+}
+
+/* Django's password validators hand their guidance over as a list. */
+.field__help ul {
+  margin: 0;
+  padding-inline-start: var(--space-4);
 }
 
 .field__errors {
@@ -1384,7 +1391,7 @@ summary:focus-visible,
 
 .profile {
   display: grid;
-  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--summary-card-width)) minmax(0, 1fr);
   gap: var(--space-6);
   align-items: start;
 }
@@ -1531,7 +1538,7 @@ summary:focus-visible,
 
 .meter {
   display: grid;
-  grid-template-columns: minmax(0, 160px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, var(--meter-label-width)) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-4);
 }
@@ -1634,7 +1641,7 @@ summary:focus-visible,
 }
 
 .inline-form .field {
-  flex: 1 1 260px;
+  flex: 1 1 var(--inline-field-basis);
   min-width: 0;
 }
 
@@ -3052,5 +3059,209 @@ summary:focus-visible,
     padding: var(--space-3) 0;
     background: var(--paper-0);
     border-top: var(--border-hairline) solid var(--line-200);
+  }
+}
+
+/* ===================================================================== */
+/* Settings (UI spec 6.12, UI_Design/settings.png)                        */
+/* ===================================================================== */
+
+/* Build-order step 10 adds three positions: the small section label above a
+   group of fields, the bordered preference row, and the single-column form
+   body the Security tab stacks its password fields in. Everything else on
+   this screen is a component that already existed. */
+
+.settings-label {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+  color: var(--ink-900);
+}
+
+/* The first label in a tab body opens it; the grid above supplies the gap
+   for every later one. */
+.settings-security > .settings-label:first-of-type,
+.settings-system > .settings-label:first-of-type {
+  margin-top: 0;
+}
+
+.preference-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--paper-0);
+  border: var(--border-hairline) solid var(--line-200);
+  border-radius: var(--radius-card);
+}
+
+.preference-row__title {
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+  color: var(--ink-900);
+}
+
+.preference-row__help {
+  margin-top: var(--space-1);
+  font-size: var(--text-11);
+  color: var(--muted-600);
+}
+
+/* The word carries the state; the colour only reinforces it, because colour
+   alone is never a signal (AGENTS.md section 16). */
+.preference-row__state {
+  flex: none;
+  font-size: var(--text-11);
+  font-weight: var(--weight-control);
+  color: var(--green-700);
+}
+
+/* The screenshot's cream alert keeps its wording; this line sits beneath it
+   and says what the build actually does (design doc decision 16). The two
+   belong together, so the alert gives up its own bottom margin. */
+.settings-label + .notice {
+  margin-bottom: var(--space-2);
+}
+
+.settings-note {
+  font-size: var(--text-11);
+  line-height: var(--leading-body);
+  color: var(--muted-600);
+}
+
+/* Three stacked fields at the form grid's single column width: the same two
+   tracks, with everything placed in the first of them. */
+.settings-security {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-8);
+  row-gap: var(--space-5);
+}
+
+.settings-security > * {
+  grid-column: 1;
+}
+
+.settings-security .field + .field,
+.settings-system .field + .field {
+  margin-top: 0;
+}
+
+/* The three warning stages sit in one row, so the ladder reads as a ladder. */
+.form-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.settings-system .form-grid + .settings-label {
+  margin-top: var(--space-6);
+}
+
+/* Below 768 px the header action is swapped for this one, which sits where
+   the register's save action sits (UI spec 7). Only ever one of the two is
+   displayed, so neither is met twice. */
+.settings__footer {
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  /* `.profile` already stacks at this width; the stages drop to two across
+     so no percentage box is narrower than the number it holds. */
+  .form-grid--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .form-grid--three,
+  .settings-security {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* UI spec 7: the strip scrolls rather than wrapping into two rows. */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .tabs__tab {
+    flex: none;
+  }
+
+  .preference-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .settings-header .page-header__action {
+    display: none;
+  }
+
+  .settings__footer {
+    display: flex;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 10;
+    margin-top: var(--space-5);
+    padding: var(--space-3) 0;
+    background: var(--paper-0);
+    border-top: var(--border-hairline) solid var(--line-200);
+  }
+
+  .settings__footer .btn {
+    width: 100%;
+  }
+}
+
+/* ===================================================================== */
+/* The responsive sweep (build-order step 10, UI spec 7)                  */
+/* ===================================================================== */
+
+/* Six gaps the step-10 sweep found by walking all 19 surfaces at 1440,
+   1024 and 375 px. Each is a fix, not a redesign: no new breakpoint, no raw
+   px, and nothing below changes the desktop rendering the screenshots
+   specify. Every rule sits inside one of the two queries already in use. */
+
+@media (max-width: 767px) {
+  /* A serif panel title beside a chip or a bulk-action menu -- the roster,
+     the warnings list, the consent panel -- had nowhere to go at 375 px. */
+  .panel__header {
+    flex-wrap: wrap;
+  }
+
+  /* The format selector and Generate sat side by side inside a card that is
+     already one column wide. */
+  .report-card__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Circular preview, upload action and the file constraint, in one row
+     wider than the viewport. */
+  .photo-upload__row {
+    flex-wrap: wrap;
+  }
+
+  /* Three export buttons and Print. */
+  .preview-toolbar__actions {
+    flex-wrap: wrap;
+  }
+
+  /* Two keys with a 20 px gap, on a chart that is already scrolling. */
+  .column-chart__legend,
+  .donut__legend {
+    flex-wrap: wrap;
+  }
+
+  /* The audit popover asked for twice the sidebar's width -- 500 px -- and
+     a 375 px viewport cannot give it. It becomes as wide as there is room
+     for and scrolls inside itself. */
+  .audit-detail__list {
+    min-width: 0;
+    inset-inline: 0;
+    max-height: calc(var(--chart-height) * 2);
+    overflow-y: auto;
   }
 }

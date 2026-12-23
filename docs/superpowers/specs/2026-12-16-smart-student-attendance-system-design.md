@@ -623,9 +623,78 @@ courses shipped first. Step 5 also implements the lecturer own-scoping that
 7. **Analysis and warnings** — metrics, meters, donut, thresholds. (Brief E)
 8. **Reports** — generation, preview, archive, PDF/XLSX/CSV. (Brief G)
 9. **Faces** — consent, enrollment, verification desk. (Brief F)
-10. **Settings**, responsive passes, accessibility pass, tests.
+10. **Settings**, responsive passes, accessibility pass, tests. (Brief, and
+    the last step.)
 
-Each step ends with the screen matching its screenshot.
+Each step ends with the screen matching its screenshot. **All ten are
+complete**: step 10 delivered the Settings screen, deleted `PlaceholderView`
+and `templates/placeholder.html` -- nothing is pending any more -- and ran
+the responsive and accessibility passes over all 19 surfaces, leaving
+structural guards behind so a later change cannot quietly undo them.
+
+---
+
+## 12.1 Decisions taken while building step 10
+
+Ten decisions the sections above left open. D2 was confirmed with the user;
+the rest follow from rules already written down.
+
+- **D1 -- the System tab is the policy editor, and it is this step's
+  acceptance criterion.** It holds `at_risk_threshold`, `late_after_minutes`,
+  the three `warning_stages` thresholds, `institution_name` and
+  `registry_label`. ADMIN only, by the `settings.policy` cell of decision 6.
+  A non-admin is not offered the tab *and* is refused the URL and the POST:
+  hiding a tab is presentation, never protection (AGENTS.md section 11).
+- **D2 -- the Notifications tab is dropped. (Confirmed with the user.)**
+  AGENTS.md section 9.8 already removed its only content as
+  delivery-dependent; a tab whose body explains why it is empty is worse than
+  one that is not there. Section 9.8 now records the removal of the tab
+  itself. The Profile tab's "Notification preferences" row is unaffected.
+- **D3 -- the screenshot's single sign-on copy is kept, with a development
+  note.** Decision 16 set the precedent for the lecturer invitation text. The
+  cream notice keeps its wording; a muted line beside it says that in this
+  build the registry sets passwords directly and the Security tab changes
+  your own. Keeping the copy and silently lying would be worse than either.
+- **D4 -- "below the 75% threshold" is rendered from policy, never typed.**
+  That number is exactly what `SystemPolicy.at_risk_threshold` holds, and a
+  bare 75 in attendance copy is a defect (AGENTS.md section 10.4). The
+  Profile tab reads the live value, and a test asserts it.
+- **D5 -- role is displayed, never edited.** It keeps the field's appearance
+  but is `readonly` with `aria-disabled`, and it is not a field of
+  `StaffProfileForm` at all -- the field list is the enforcement, the HTML
+  attribute is only the signal. `readonly` rather than `disabled` because a
+  disabled control some screen readers skip would hide a user's own role from
+  them (UI spec section 9). `staff_id` is printed and posted by nothing.
+- **D6 -- one screen, three forms, one `Save changes`.** The header button
+  submits whichever tab is open, through the `action_form` variant of
+  `page_header`. Each tab is its own `<form>` posting to its own URL, so a
+  rejected profile save cannot discard an unsaved policy edit.
+- **D7 -- tabs are URLs, not JavaScript.** `?tab=security`, as the student and
+  lecturer profiles already do. The screen works with scripting off, every tab
+  has an address a keyboard user can reach, and the back button behaves.
+- **D8 -- the responsive pass fixes, it does not redesign.** Six gaps were
+  found at 375 px and closed with the tokens and the two queries already in
+  use. No new breakpoint, no raw px, and no change to the desktop rendering
+  the screenshots specify.
+- **D9 -- the accessibility guards are structural.** A test can assert one
+  `h1` per screen, a caption and `scope` on every table, text in every chip
+  and a name on every control. It cannot assert a contrast ratio from a
+  template, so contrast is computed against `tokens.css` with the WCAG 2.2
+  formula. Two pairs fall short and are named rather than edited away:
+  `--muted-600` on `--canvas-100` at 4.46:1, and `--amber-700` on the amber
+  chip surface at 3.28:1 -- the latter cannot reach 4.5:1 on any ground, so
+  fixing it would mean changing a UI spec 4.1 token, which section 9.1 puts
+  beyond this project's reach.
+- **D10 -- `PlaceholderView` is deleted, not left behind.** The class, its
+  template and the test that asserted its text all go. A scaffold nothing
+  uses is how dead code starts.
+
+Three raw px values the sweep found in `app.css` -- the summary card's 240 px,
+the meter label's 160 px and an inline field's 260 px basis -- moved into
+`tokens.css`, which AGENTS.md section 9.1 makes the only file allowed to hold
+one. The sidebar's three group labels stopped being `<h2>` elements, because
+they precede every page's `<h1>` and put the document's headings out of order;
+they are paragraphs now, still named by `aria-labelledby`.
 
 ---
 

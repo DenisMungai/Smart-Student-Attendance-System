@@ -1,8 +1,14 @@
-"""The login form, and the two forms the lecturer screens post.
+"""The login form, the lecturer screens' forms, and the Settings screen's own.
 
 `LecturerForm` is a `ModelForm` over `StaffUser`, because a lecturer *is* a
 staff account with `role=LECTURER` (design doc section 8) rather than a record
 in a parallel table.
+
+Build-order step 10 adds the two forms the Settings screen posts for the
+signed-in staff member: `StaffProfileForm` (their own identity and contact
+details) and `OwnPasswordChangeForm` (their own password). They sit here, not
+in a settings app, because both write `StaffUser`. The System tab's policy
+form lives in `apps/policy/forms.py`, beside the model it writes.
 """
 
 from __future__ import annotations
@@ -11,7 +17,7 @@ import logging
 from typing import Any
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.contrib.auth.password_validation import validate_password
 from django.urls import reverse
 
@@ -304,4 +310,121 @@ def log_password_reset(lecturer: StaffUser) -> None:
         "is not logged; the account is flagged as pending a change.",
         lecturer.full_name,
         lecturer.staff_id,
+    )
+
+
+#: Placeholders for the Settings profile tab, transcribed from
+#: UI_Design/settings.png.
+PROFILE_PLACEHOLDERS: dict[str, str] = {
+    "full_name": "Amina Mwangi",
+    "email": "amina.mwangi@northbridge.ac.ke",
+    "phone": "+254 700 123 456",
+}
+
+
+class StaffProfileForm(forms.ModelForm):
+    """The signed-in staff member edits their own identity and contact details.
+
+    Three fields are editable. `role` is rendered because the screenshot shows
+    it in the 2x2 grid, but it is read-only and is not a field of this form:
+    a staff member who could promote themselves to ADMIN would make the whole
+    permission matrix decorative. `staff_id` is printed on the summary card
+    and posted by nothing.
+
+    The read-only control is `readonly` with `aria-disabled`, not `disabled`.
+    A disabled control is skipped by some screen readers, which would hide a
+    user's own role from them (UI spec section 9); the enforcement is this
+    form's field list, never an HTML attribute.
+    """
+
+    role = forms.CharField(
+        label="Role",
+        required=False,
+        widget=forms.TextInput(
+            attrs={
+                "readonly": True,
+                "aria-disabled": "true",
+                "tabindex": "-1",
+            }
+        ),
+        help_text="Your role is set by the registry and cannot be changed here.",
+    )
+
+    class Meta:
+        model = StaffUser
+        fields = ["full_name", "email", "phone"]
+        labels = {
+            "full_name": "Full name",
+            "email": "University email",
+            "phone": "Telephone",
+        }
+
+    field_order = ["full_name", "email", "phone", "role"]
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["role"].initial = self.instance.role_label
+        self.fields["phone"].required = True
+        self.fields["email"].help_text = "You sign in with this address."
+        for name, field in self.fields.items():
+            field.widget.attrs["class"] = "field__input"
+            if name in PROFILE_PLACEHOLDERS:
+                field.widget.attrs["placeholder"] = PROFILE_PLACEHOLDERS[name]
+
+    def clean_full_name(self) -> str:
+        return " ".join(self.cleaned_data["full_name"].split())
+
+    def clean_email(self) -> str:
+        """Lower-cased, and unique by the model's own constraint.
+
+        Login is by email (AGENTS.md section 11), so a collision would lock
+        someone out of their account. `StaffUser.email` is `unique=True` and
+        `ModelForm.validate_unique` enforces it against every other row.
+        """
+        return self.cleaned_data["email"].strip().lower()
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = super().clean()
+        # Posted or not, the role never reaches `cleaned_data` and so can
+        # never reach the instance.
+        cleaned.pop("role", None)
+        return cleaned
+
+
+class OwnPasswordChangeForm(PasswordChangeForm):
+    """A staff member changes their own password.
+
+    The self-service sibling of `LecturerPasswordResetForm`. Django's
+    `PasswordChangeForm` already requires the current password and runs the
+    project's `AUTH_PASSWORD_VALIDATORS`; this subclass states no rule of its
+    own, relabels the three fields to the screen's wording, and clears
+    `must_change_password`, because choosing your own password is exactly the
+    event that flag is waiting for.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["old_password"].label = "Current password"
+        self.fields["new_password1"].label = "New password"
+        self.fields["new_password2"].label = "Confirm new password"
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "field__input"
+            field.widget.attrs.pop("autofocus", None)
+
+    def save(self, commit: bool = True) -> StaffUser:
+        """Set the password and clear the pending-change flag."""
+        user = super().save(commit=False)
+        user.must_change_password = False
+        if commit:
+            user.save()
+        log_own_password_change(user)
+        return user
+
+
+def log_own_password_change(user: StaffUser) -> None:
+    """Record that a password changed, never the value and never a hash."""
+    logger.info(
+        "Password changed by its owner: %s (%s). The password itself is not logged.",
+        user.full_name,
+        user.staff_id,
     )

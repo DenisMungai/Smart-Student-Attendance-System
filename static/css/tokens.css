@@ -128,6 +128,16 @@
   --donut-stroke: 18px;       /* Its ring thickness */
   --text-30: 30px;            /* The serif KPI value on the three step-7 screens */
 
+  /* --- Column widths measured from the screenshots ----------------------
+   * Three widths that were written as literals in `app.css` until the
+   * step-10 sweep. They are measurements, not spacing, so they do not
+   * belong on the 4 px scale -- but they do belong here, because this is
+   * the only file allowed to state a px value (UI spec 4.1, AGENTS.md 9.1).
+   */
+  --summary-card-width: 240px;   /* The navy card on the profile screens */
+  --meter-label-width: 160px;    /* The course label beside an analysis meter */
+  --inline-field-basis: 260px;   /* A field in a one-line form before it wraps */
+
   /* --- Elevation (UI spec 4.4: level 2 only) ---------------------------- */
   --shadow-popover: 0 10px 30px rgba(17, 35, 63, 0.16);
 }

@@ -1,0 +1,45 @@
+{% comment %}
+Settings -> System. The attendance policy itself, and the acceptance
+criterion of build-order step 10: raising the at-risk threshold here visibly
+raises the at-risk count on the analysis screen and lengthens the warnings
+list (design doc section 13).
+
+ADMIN only. The tab is absent for every other role *and* `SystemSaveView`
+requires `settings.policy`, because hiding a tab is presentation, never
+protection (AGENTS.md section 11).
+
+Every numeric box carries its unit in the help text and `min`/`max` matching
+the model's validators, so the browser and the server agree about what is
+acceptable.
+{% endcomment %}
+<h2 class="visually-hidden">System</h2>
+
+<form class="settings-system" id="settings-system-form" method="post"
+      action="{{ system_url }}" novalidate>
+  {% csrf_token %}
+
+  {% if policy_form.non_field_errors %}
+    <div class="alert alert--error" role="alert">
+      {% for error in policy_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <h3 class="settings-label">Attendance policy</h3>
+  <div class="form-grid">
+    {% include "components/form_field.html" with field=policy_form.at_risk_threshold %}
+    {% include "components/form_field.html" with field=policy_form.late_after_minutes %}
+  </div>
+
+  <h3 class="settings-label">Warning stages</h3>
+  <div class="form-grid form-grid--three">
+    {% include "components/form_field.html" with field=policy_form.warning_stage_first %}
+    {% include "components/form_field.html" with field=policy_form.warning_stage_second %}
+    {% include "components/form_field.html" with field=policy_form.warning_stage_final %}
+  </div>
+
+  <h3 class="settings-label">Institution</h3>
+  <div class="form-grid">
+    {% include "components/form_field.html" with field=policy_form.institution_name %}
+    {% include "components/form_field.html" with field=policy_form.registry_label %}
+  </div>
+</form>
